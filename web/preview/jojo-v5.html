@@ -259,16 +259,16 @@ function vapeArt(c,style,noHand){
   // 3. metal rim where the pod clicks in
   rr(c,-9.5,-22,19,3.5,1.2,'#AEB6BD',OL,lw*.8);
   // 4. clear pod with what you can see inside it
-  podPath(c); c.fillStyle = style==='flat' ? '#E6EEF2' : 'rgba(228,238,244,.55)'; c.fill();
+  podPath(c); c.fillStyle = style==='flat' ? '#3A3F45' : 'rgba(24,27,31,.62)'; c.fill();          // smoky see-through black, like the real pod
   c.save(); podPath(c); c.clip();
   rr(c,-6,-26,12,5,1.5,'#9AA3AB');                                        // coil base
   rr(c,-1.8,-50,3.6,27,1.5,'#B7C0C7'); line(c,[-.6,-49,-.6,-24],.8,'#FFFFFF');   // metal tube
-  rr(c,-4.5,-53.5,9,3,1,'#8E979F');                                       // top insert
+  rr(c,-4.5,-53.5,9,3,1,'#6E767E');                                       // top insert
   if (style==='flat') line(c,[-6.5,-37,-6.5,-24],1.4,'#FFFFFF');
   else { c.globalAlpha=.9; line(c,[-7,-38,-7,-23],1.4,'#FFFFFF'); line(c,[-4.5,-50,-6,-42],1.1,'#FFFFFF');
-    c.globalAlpha=.35; c.fillStyle='#FFFFFF'; c.fillRect(4,-46,3,24); c.globalAlpha=1; }
+    c.globalAlpha=.16; c.fillStyle='#FFFFFF'; c.fillRect(4,-46,3,24); c.globalAlpha=1; }
   c.restore();
-  podPath(c); c.lineWidth=lw; c.strokeStyle = style==='photo' ? '#7D8890' : OL; c.stroke();
+  podPath(c); c.lineWidth=lw; c.strokeStyle = style==='photo' ? '#2A2E33' : OL; c.stroke();
   line(c,[-2.5,-55,2.5,-55],1.4,'#3A3F45');                               // mouthpiece slot
   // 5. fingers wrapped around it
   if (!noHand){ rr(c,-11,2,22,7,3.5,P.skin,P.ol,1.6); rr(c,-11,9,22,7,3.5,P.skin,P.ol,1.6); }
@@ -331,7 +331,7 @@ function poseAt(mood,u){
 
 // ================= section 1: the 3 vape options =================
 const OPTIONS = [
-  ['hybrid','1: Real shape + outline','The real vape (tapered clear pod, tube inside, wavy chrome, green X) with Jojo\'s dark outline. Recommended: realistic but still matches the pixel art.'],
+  ['hybrid','1: Real shape + outline (chosen)','The real vape: smoky see-through black pod with the tube inside, wavy chrome body, green X, and Jojo\'s dark outline.'],
   ['photo','2: Photo-real','Same shape with soft grey edges and no cartoon outline. Looks most like the photo, stands out more from Jojo.'],
   ['flat','3: Cartoon (style B, fixed)','Your favourite style B, now with the real pod shape and the parts inside it.']
 ];
@@ -379,7 +379,7 @@ jobs.push(time=>{
 (function(){ const c=closeup.getContext('2d');
   OPTIONS.forEach(([st,name],i)=>{ c.save(); c.translate(170+i*340,232); c.scale(4,4);
     vapeArt(c,st,true); c.restore();
-    c.font='600 26px system-ui'; c.fillStyle='#1A1411'; c.textAlign='center'; c.fillText(name.split(':')[0]+':'+name.split(':')[1], 170+i*340, 400); });
+    c.font='600 22px system-ui'; c.fillStyle='#1A1411'; c.textAlign='center'; c.fillText(name, 170+i*340, 400); });
 })();
 let last=0;
 function loop(now){ if(now-last>80){ last=now; const t=now/1000; jobs.forEach(j=>j(t)); } requestAnimationFrame(loop); }
