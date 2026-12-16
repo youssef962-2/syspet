@@ -25,7 +25,7 @@ Then open http://localhost:8080 *(port to be confirmed in Stage 3)*.
 
 ### Face artists
 
-Youssef designed and drew all 7 moods: pixel art, ASCII faces, behaviour, sentences and voice.
+Youssef designed and drew all 7 moods: pixel art, ASCII faces, behaviour, sentences and sounds.
 
 | Mood | Pixel art | ASCII face |
 |---|---|---|

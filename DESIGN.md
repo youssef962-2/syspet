@@ -28,7 +28,7 @@ Each "When" rule is taken from the brief. Our numeric rule comes from our measur
 | Sleeping | `[-_-]zZ` | low activity for several minutes | `cpu_pct < T_idle` for M minutes | face | Youssef |
 
 **Design owner: Youssef (Member B)** designs and draws all 7 moods: the pixel art, the ASCII faces, the behaviour
-(walking, vape, latte), the sentences and the voice. Team decision, recorded in evidence/decisions.md.
+(walking, vape, latte), the sentences and the sounds. Team decision, recorded in evidence/decisions.md.
 
 ### Priority when two moods are true (_proposal_)
 

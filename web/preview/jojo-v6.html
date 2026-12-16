@@ -50,6 +50,11 @@
   .badge b { display: block; font-size: 13px; color: #aaa; }
   .badge.got { border: 1px solid #F4C542; background: #3a3420; color: #e8d9a8; }
   .badge.got b { color: #F4C542; }
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .sfx { text-align: left; background: #2a2a2d; color: #eee; border: 1px solid #555; border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+  .sfx:hover { border-color: #F4C542; }
+  .sfx b { display: block; font-size: 14px; color: #F4C542; }
+  .sfx span { font-size: 12.5px; color: #bbb; }
   #toast { position: fixed; right: 20px; bottom: 20px; background: #F4C542; color: #1a1411; font-weight: 700; padding: 10px 16px; border-radius: 10px; border: 3px solid #1a1411; display: none; }
   code { background: #2a2a2d; padding: 1px 5px; border-radius: 4px; }
 </style>
@@ -78,7 +83,11 @@
 <div class="controls" id="moodBtns"><span>Mood:</span></div>
 <div class="controls" id="themeBtns"><span>Place:</span></div>
 <div class="controls" id="timeBtns"><span>Time:</span></div>
-<div class="controls"><span>Sound:</span><button id="soundBtn">Off</button><span style="min-width:0">Placeholder sounds now. Youssef's recordings (IDs in <code>web/sounds/README.md</code>) replace them.</span></div>
+<div class="controls"><span>Live sound:</span><button id="soundBtn">Off</button><span style="min-width:0">Turn on to hear Jojo react: mood sounds, vape puffs, latte sips, the dog barking.</span></div>
+
+<h2>Sound board</h2>
+<p class="lead">Click to hear every sound Jojo and the guard dog make. They are all made in code, so there are no audio files.</p>
+<div class="board" id="board"></div>
 
 <div class="panels">
   <div class="panel"><h3>Jojo's memory</h3><p id="memLine"></p><div class="week" id="week"></div><div class="legend" id="legend"></div></div>
@@ -570,46 +579,63 @@ function renderDog(cv,state,t){
 }
 
 // ================= 4. sound =================
-// Youssef's voice: the recording IDs from web/sounds/README.md. When a sound is needed, one of its IDs
-// is picked at random and web/sounds/<ID>.mp3 plays. If that file isn't there yet, a placeholder plays.
-const VOICE = {
-  happy:['H1','H2'], tired:['T1','T2'], hungry:['G1','G2'], fever:['F1','F2'], scared:['S1','S2'],
-  worried:['W1','W2'], sleep:['Z1','Z2'], bark:['D1'], badge:['E1']
-};
-let soundOn=false, actx=null;
-function ac(){ return actx || (actx=new (window.AudioContext||window.webkitAudioContext)()); }
-function note(f,dur,delay=0,type='sine',vol=.12,to){
-  const a=ac(), o=a.createOscillator(), g=a.createGain(), t0=a.currentTime+delay;
+// All of Jojo's sounds are made in code with the Web Audio API: no recordings needed.
+// Each sound is a small recipe of tones (oscillators) and breath (filtered noise).
+let soundOn=false, actx=null, noiseBuf=null;
+function ac(){ if (!actx){ actx=new (window.AudioContext||window.webkitAudioContext)();
+  noiseBuf=actx.createBuffer(1,actx.sampleRate*2,actx.sampleRate); const d=noiseBuf.getChannelData(0);
+  for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1; } return actx; }
+function env(g,t0,vol,att,dur){ g.gain.setValueAtTime(0.0001,t0); g.gain.linearRampToValueAtTime(vol,t0+att); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur); }
+// a tone: frequency f (to "to"), wave type, optional vibrato and filter
+function tone(f,dur,{delay=0,type='sine',vol=.12,to=null,att=.02,vib=0,vibRate=6,lp=null}={}){
+  const a=ac(), t0=a.currentTime+delay, o=a.createOscillator(), g=a.createGain();
   o.type=type; o.frequency.setValueAtTime(f,t0); if (to) o.frequency.exponentialRampToValueAtTime(to,t0+dur);
-  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.02); g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
-  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0+dur+.05);
+  if (vib){ const l=a.createOscillator(), lg=a.createGain(); l.frequency.value=vibRate; lg.gain.value=vib; l.connect(lg).connect(o.frequency); l.start(t0); l.stop(t0+dur); }
+  let node=o; if (lp){ const f2=a.createBiquadFilter(); f2.type='lowpass'; f2.frequency.value=lp; o.connect(f2); node=f2; }
+  env(g,t0,vol,att,dur); node.connect(g).connect(a.destination); o.start(t0); o.stop(t0+dur+.05);
 }
-function noise(dur,delay=0,freq=800,vol=.15){
-  const a=ac(), n=a.createBufferSource(), b=a.createBuffer(1,Math.floor(a.sampleRate*dur),a.sampleRate), d=b.getChannelData(0);
-  for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
-  n.buffer=b; const f=a.createBiquadFilter(); f.type='lowpass'; f.frequency.value=freq;
-  const g=a.createGain(), t0=a.currentTime+delay; g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+dur*.3); g.gain.linearRampToValueAtTime(0,t0+dur);
-  n.connect(f).connect(g).connect(a.destination); n.start(t0);
+// breath: noise through a band-pass filter that slides from f1 to f2; "wob" makes it bubble or rattle
+function breath(dur,{delay=0,f1=1000,f2=600,q=.8,vol=.2,att=.2,wob=0,wobRate=20}={}){
+  const a=ac(), t0=a.currentTime+delay, n=a.createBufferSource(), f=a.createBiquadFilter(), g=a.createGain();
+  n.buffer=noiseBuf; f.type='bandpass'; f.Q.value=q; f.frequency.setValueAtTime(f1,t0); f.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+  env(g,t0,vol,att,dur);
+  if (wob){ const l=a.createOscillator(), lg=a.createGain(), w=a.createGain(); l.frequency.value=wobRate; lg.gain.value=wob; w.gain.value=1-wob;
+    l.connect(lg).connect(w.gain); n.connect(f).connect(w).connect(g); l.start(t0); l.stop(t0+dur); }
+  else n.connect(f).connect(g);
+  g.connect(a.destination); n.start(t0,Math.random()); n.stop(t0+dur+.05);
 }
-const SYNTH = {
-  happy:()=>{ note(660,.15,0,'triangle'); note(880,.2,.13,'triangle'); },
-  tired:()=>{ noise(.9,0,900,.12); note(300,.7,0,'sine',.05,170); },          // a sigh
-  hungry:()=>{ note(80,.8,0,'sawtooth',.05,55); },                            // tummy growl
-  fever:()=>{ note(520,.3,0,'triangle',.1,420); note(520,.3,.3,'triangle',.1,420); },
-  scared:()=>{ note(700,.35,0,'square',.05,1400); },                         // a little scream
-  worried:()=>{ note(220,.25,0,'sine',.12); note(196,.4,.25,'sine',.12); },   // "hmm..."
-  sleep:()=>{ noise(.7,0,300,.2); noise(.7,.9,300,.2); },                     // snore
-  bark:()=>{ noise(.12,0,1500,.25); noise(.12,.18,1500,.25); },
-  badge:()=>{ [523,659,784].forEach((f,i)=>note(f,.25,i*.09,'triangle',.1)); }
+const SFX = {
+  happy:  ()=>{ [523,659,784].forEach((f,i)=>tone(f,.18,{delay:i*.09,type:'triangle',vol:.12})); tone(1047,.35,{delay:.27,type:'sine',vol:.08}); },
+  sigh:   ()=>{ breath(1.3,{f1:900,f2:380,vol:.22,att:.3}); tone(250,1.1,{to:160,vol:.035,att:.25,lp:600}); },
+  growl:  ()=>{ tone(70,.9,{type:'sawtooth',vol:.09,to:52,vib:8,vibRate:11,lp:320}); tone(95,.5,{delay:.75,type:'sawtooth',vol:.07,to:60,vib:6,vibRate:9,lp:300}); },
+  pant:   ()=>{ for (let i=0;i<4;i++){ breath(.16,{delay:i*.26,f1:1600,f2:1300,vol:.22,att:.04}); breath(.14,{delay:i*.26+.13,f1:1100,f2:900,vol:.16,att:.03}); } },
+  scream: ()=>{ tone(620,.55,{type:'sawtooth',vol:.06,to:1250,vib:25,vibRate:9,lp:2800,att:.03}); breath(.5,{f1:2500,f2:3000,vol:.08,att:.05}); },
+  hmm:    ()=>{ tone(210,.45,{vol:.12,vib:3,vibRate:5,lp:800,att:.06}); tone(185,.6,{delay:.45,vol:.12,vib:4,vibRate:5,lp:800,att:.06}); },
+  snore:  ()=>{ breath(1.1,{f1:260,f2:200,q:2,vol:.45,att:.5,wob:.85,wobRate:28}); tone(420,.5,{delay:1.15,vol:.04,to:330,att:.1}); breath(.6,{delay:1.15,f1:700,f2:500,vol:.08,att:.1}); },
+  puff:   ()=>{ breath(1.1,{f1:2600,f2:1900,q:1.2,vol:.16,att:.9}); for (let i=0;i<14;i++) breath(.012,{delay:.1+Math.random()*.9,f1:4000,f2:3800,q:4,vol:.12,att:.002}); },
+  exhale: ()=>{ breath(1.7,{f1:750,f2:280,q:.7,vol:.26,att:.08}); },
+  sip:    ()=>{ breath(.6,{f1:650,f2:1700,q:3,vol:.25,att:.05,wob:.9,wobRate:19}); tone(180,.4,{delay:.65,vol:.07,vib:2,lp:600,att:.05}); },
+  gulp:   ()=>{ [0,.32].forEach(d=>{ tone(320,.13,{delay:d,vol:.16,to:110,att:.005}); breath(.05,{delay:d+.1,f1:1500,f2:1400,q:3,vol:.1,att:.005}); }); },
+  yawn:   ()=>{ tone(240,1.5,{type:'sawtooth',vol:.05,to:170,vib:6,vibRate:4,lp:900,att:.35}); breath(1.4,{f1:600,f2:350,vol:.12,att:.4}); },
+  woof:   ()=>{ [0,.3].forEach(d=>{ tone(480,.16,{delay:d,type:'sawtooth',vol:.13,to:170,lp:1400,att:.008}); breath(.12,{delay:d,f1:950,f2:700,q:1.5,vol:.25,att:.005}); }); },
+  dgrowl: ()=>{ tone(95,1.0,{type:'sawtooth',vol:.08,vib:10,vibRate:24,lp:450,att:.15}); },
+  badge:  ()=>{ [523,659,784,1047].forEach((f,i)=>tone(f,.3,{delay:i*.08,type:'triangle',vol:.1})); tone(1568,.5,{delay:.36,vol:.05}); }
 };
-function play(name){
-  if (!soundOn) return;
-  const ids=VOICE[name]||[name], id=ids[Math.floor(Math.random()*ids.length)];
-  const a=new Audio('../sounds/'+id+'.mp3'); let done=false;
-  const fallback=()=>{ if(!done){ done=true; SYNTH[name] && SYNTH[name](); } };
-  a.onerror=fallback; a.play().catch(fallback);
-}
-soundBtn.onclick=()=>{ soundOn=!soundOn; soundBtn.textContent=soundOn?'On':'Off'; soundBtn.classList.toggle('on',soundOn); if (soundOn){ ac().resume(); play(shownMood||'happy'); } };
+const MOOD_SOUND = {happy:'happy', tired:'sigh', hungry:'growl', fever:'pant', scared:'scream', worried:'hmm', sleep:'yawn'};   // falling asleep: a yawn, then snoring
+function play(key){ if (soundOn && SFX[key]) SFX[key](); }
+soundBtn.onclick=()=>{ soundOn=!soundOn; soundBtn.textContent=soundOn?'On':'Off'; soundBtn.classList.toggle('on',soundOn);
+  if (soundOn){ ac().resume(); play(MOOD_SOUND[shownMood||'happy']); } };
+// the sound board: click to hear every sound (works even when live sound is off)
+const BOARD = [
+  ['happy','Happy','cheerful "ding-ding-ding"'], ['sigh','Tired','a long sigh, "haaah..."'], ['growl','Hungry','a stomach growl'],
+  ['pant','Feverish','hot, fast panting'], ['scream','Scared','a short scream'], ['hmm','Worried','uneasy humming, "hmm-mm"'],
+  ['snore','Sleeping','snoring'], ['puff','Vape puff','inhale with the coil crackling'], ['exhale','Vape exhale','a long, slow "fffhhh"'],
+  ['sip','Latte sip','slurp through the straw, then "mmm"'], ['gulp','Latte gulp','nervous gulps (when scared)'], ['yawn','Yawn','a big yawn (falling asleep)'],
+  ['woof','Guard dog bark','"woof woof!" (security event)'], ['dgrowl','Guard dog growl','a low warning growl (worried)'], ['badge','Achievement','a little victory chime']
+];
+BOARD.forEach(([k,name,what])=>{ const b=document.createElement('button'); b.className='sfx';
+  b.innerHTML='<b></b><span></span>'; b.querySelector('b').textContent='▶ '+name; b.querySelector('span').textContent=what;
+  b.onclick=()=>{ ac().resume(); SFX[k](); }; board.appendChild(b); });
 
 // ================= 5. memory: the worst day of the week =================
 // Sample minutes per mood for each day. The real version counts them from history.csv.
@@ -653,7 +679,7 @@ function unlock(id){ const b=BADGES.find(x=>x.id===id); if(!b||b.got) return; b.
 paintBadges();
 
 // ================= 7. live scene =================
-let mood='happy', theme='desert', timeMode='auto', shownMood=null, moodStart=0, x=80, dir=1, walkPhase=0, lastT=null, dogX=0;
+let prevPose={}, mood='happy', theme='desert', timeMode='auto', shownMood=null, moodStart=0, x=80, dir=1, walkPhase=0, lastT=null, dogX=0;
 const jojoEl=document.getElementById('jojo'), layers=makeStack(jojoEl,STYLE);
 function phaseNow(){ if (timeMode!=='auto') return timeMode; const h=new Date().getHours(); return h>=6&&h<17?'day':h>=17&&h<19?'sunset':'night'; }
 function lateNight(){ return timeMode==='night' || (timeMode==='auto' && new Date().getHours()<6); }
@@ -672,13 +698,17 @@ jobs.push(time=>{
   if (bg.width!==scene.clientWidth){ bg.width=scene.clientWidth; bg.height=400; }
   const ph=phaseNow(); renderBG(bg,theme,ph,time);
   const m=effectiveMood();
-  if (m!==shownMood){ if (shownMood!==null){ play(m); if (m==='scared') setTimeout(()=>play('bark'),500); } shownMood=m; moodStart=time; }
+  if (m!==shownMood){ if (shownMood!==null){ play(MOOD_SOUND[m]); if (m==='scared') setTimeout(()=>play('woof'),600); if (m==='worried') setTimeout(()=>play('dgrowl'),900); if (m==='sleep') setTimeout(()=>play('snore'),1700); } shownMood=m; moodStart=time; }
   const b=BEHAVIOUR[m], {pose,acting,exhale}=poseAt(m,time-moodStart), walking=b.walk>0 && !acting;
   if (walking){ const maxX=scene.clientWidth-219; x+=dir*b.walk*70*dt; if(x>maxX){x=maxX;dir=-1} if(x<130){x=130;dir=1} walkPhase+=dt*9*b.walk; }
   jojoEl.style.left=x+'px';
   bubble.style.left=Math.max(0,Math.min(scene.clientWidth-236,x-6))+'px';
   bubble.innerHTML='<b></b><span></span>'; bubble.querySelector('b').textContent=SAY[m][0]; bubble.querySelector('span').textContent=SAY[m][1];
   const opt={walk: walking?walkPhase:null, pose, exhale};
+  if (pose.vape==='up' && prevPose.vape!=='up') play('puff');
+  if (exhale!=null && prevPose.exhale==null) play('exhale');
+  if (pose.latte==='up' && prevPose.latte!=='up') play(m==='scared' ? 'gulp' : 'sip');
+  prevPose={vape:pose.vape, latte:pose.latte, exhale};
   renderPixel(layers.px,m,time,opt); renderSmooth(layers.sm,m,time,opt,STYLE);
   // the guard dog follows Jojo and reacts
   const target=Math.max(0,x-100); dogX += (target-dogX)*Math.min(1,dt*2.5); dogwrap.style.left=dogX+'px';
