@@ -1,0 +1,8 @@
+# runtime data lives in the shared volume, not in git
+data/*
+!data/.gitkeep
+*.log
+.env
+.vscode/
+.DS_Store
+Thumbs.db

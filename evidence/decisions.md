@@ -1,0 +1,7 @@
+# Decision log
+
+| Date | Decision | Why | Who agreed |
+|---|---|---|---|
+| 2026-12-16 | Repo is public; `main` needs a PR and 1 approval, for everyone including the owner | Course asks for "pull requests only"; free GitHub only protects public repos | B |
+| 2026-12-16 | Pet art is pixel art drawn in code as layers | Easy for each member to draw a face; adding a mood live is just a new layer combination | B |
+| 2026-12-16 | Moods: Happy, Tired, Hungry, Feverish, Scared, Worried, Sleeping | From the course brief | B |
