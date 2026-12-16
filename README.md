@@ -1,8 +1,8 @@
 # SysPet
 
 A system-health monitor that turns your computer's health into a living pixel-art creature on a web page.
-When the CPU runs hot the pet gets a fever; when memory runs low it gets hungry; when the guard dog
-spots something suspicious it gets scared.
+Meet **Jojo**. Jojo gets tired when the CPU works hard, hungry when the disk fills up, feverish when it
+gets hot, scared when the guard dog spots something suspicious, and falls asleep when the machine is idle.
 
 Operating Systems course, Project 12, team of 3.
 
@@ -29,13 +29,13 @@ Each member draws at least one of the 7 faces.
 
 | Mood | Artist |
 |---|---|
-| Happy | _tbd_ |
-| Tired | _tbd_ |
-| Hungry | _tbd_ |
-| Feverish | _tbd_ |
-| Scared | _tbd_ |
-| Worried | _tbd_ |
-| Sleeping | _tbd_ |
+| Happy | Youssef (planned) |
+| Tired | Raghad (planned) |
+| Hungry | Raghad (planned) |
+| Feverish | Youssef (planned) |
+| Scared | Nadeen (planned) |
+| Worried | Nadeen (planned) |
+| Sleeping | Youssef (planned) |
 
 ## How we work
 
@@ -55,6 +55,6 @@ web/         the pet page, faces, moods, alerts, report      (Member B)
 brain/       moving average, trend, 30-min prediction        (Member C)
 guard/       security checks                                 (Member C)
 data/        shared volume at runtime (history.csv, alerts.log); not committed
-evidence/    stress diaries, bug stories, decision log
-docs/        stage plan
+evidence/    stress-diary/, bug-stories.md, decisions.md
+docs/        requirements checklist, stage plan, team briefs
 ```
