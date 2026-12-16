@@ -25,16 +25,15 @@ Then open http://localhost:8080 *(port to be confirmed in Stage 3)*.
 
 ### Face artists
 
-Youssef designed all 7 moods (pixel art, behaviour, sentences). The brief asks every member to draw at least one face,
-so Raghad and Nadeen each drew one ASCII face in Youssef's style.
+Youssef designed and drew all 7 moods: pixel art, ASCII faces, behaviour, sentences and voice.
 
 | Mood | Pixel art | ASCII face |
 |---|---|---|
 | Happy | Youssef | Youssef (planned) |
 | Tired | Youssef | Youssef (planned) |
-| Hungry | Youssef | Raghad (planned) |
+| Hungry | Youssef | Youssef (planned) |
 | Feverish | Youssef | Youssef (planned) |
-| Scared | Youssef | Nadeen (planned) |
+| Scared | Youssef | Youssef (planned) |
 | Worried | Youssef | Youssef (planned) |
 | Sleeping | Youssef | Youssef (planned) |
 

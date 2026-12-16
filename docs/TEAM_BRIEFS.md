@@ -4,9 +4,9 @@ Repo: https://github.com/youssef962-2/syspet · Requirements: `docs/REQUIREMENTS
 
 | Member | Part | Branch | Folder | Drives the mood | Faces | Reviews PRs of |
 |---|---|---|---|---|---|---|
-| Raghad (@raghadelbanna) | Senses | `senses` | `collector/` | Tired, Hungry, Feverish | 1 ASCII face (Hungry) in Youssef's style | Nadeen |
-| Youssef (@youssef962-2) | Face and skeleton | `face` | `web/`, `docker-compose.yml`, `README.md` | Happy, Sleeping, and picking the final mood | **Designs all 7 moods** | Raghad |
-| Nadeen (@nadeennalaa) | Brain and Guard dog | `brain`, `guard-dog` | `brain/`, `guard/` | Worried, Scared | 1 ASCII face (Scared) in Youssef's style | Youssef |
+| Raghad (@raghadelbanna) | Senses | `senses` | `collector/` | Tired, Hungry, Feverish | none (Youssef draws all) | Nadeen |
+| Youssef (@youssef962-2) | Face and skeleton | `face` | `web/`, `docker-compose.yml`, `README.md` | Happy, Sleeping, and picking the final mood | **Designs and draws all 7 moods** | Raghad |
+| Nadeen (@nadeennalaa) | Brain and Guard dog | `brain`, `guard-dog` | `brain/`, `guard/` | Worried, Scared | none (Youssef draws all) | Youssef |
 
 The review rotation means everyone reads a part they didn't build. That's exactly what the TA asks about in Explain-a-line.
 
@@ -112,7 +112,7 @@ Your numbers decide three moods:
 You choose the thresholds from your own baseline and stress tests, and write them in DESIGN.md B ("our CPU idles at 8%, so Tired starts at 70%"). Watch out: the WSL disk is virtual (~1 TB), so `fallocate -l 1G` barely moves the used %. Pick a disk rule your test can actually trigger.
 
 **Stages:**
-- **Stage 1:** DESIGN.md A and D, plus one ASCII face (Hungry) in Youssef's style. Youssef designs every mood; the brief only asks each member to draw at least one face.
+- **Stage 1:** DESIGN.md A and D.
 - **Stage 2:** the collector and the first CPU stress test.
 - **Stage 3:** `alerts.log`.
 - **Stage 4:** the non-root, read-only container, plus your 3-test stress diary. The tests are CPU `yes > /dev/null &` for 2 min then kill it; disk `fallocate -l 1G big.tmp` then delete it; and memory (many tabs). Each needs screenshots showing your username and hostname, plus the matching history lines.
@@ -140,7 +140,7 @@ You choose the thresholds from your own baseline and stress tests, and write the
 Any event makes Jojo **Scared**. Your containers run as non-root and read-only. The guard dog needs to see the host's ports, processes and logs, so agree with Youssef how it runs in `docker-compose.yml`.
 
 **Stages:**
-- **Stage 1:** write the brain and guard output formats in DESIGN.md, plus one ASCII face (Scared) in Youssef's style.
+- **Stage 1:** write the brain and guard output formats in DESIGN.md.
 - **Stage 2:** an awk moving-average prototype on a fake history.
 - **Stage 4:** the brain and guard dog connected to real data, plus your 3-test stress diary.
 - **Stage 5:** the numbers for the last-hour report, plus one bug story.
