@@ -35,9 +35,9 @@ branch, merged through a PR that **another member reviews**. Committing small an
 | Invite the teammates | B (done) |
 | Add the TA to the repo | B (needs the TA's GitHub username) |
 | Register Jojo's name and sketch with the TA | B |
-| Draw faces: Happy, Feverish, Sleeping | B |
-| Draw faces: Tired, Hungry | A |
-| Draw faces: Scared, Worried | C |
+| Design all 7 moods: pixel art, ASCII style, sentences, behaviour (the vape, the latte, walking) | B |
+| Draw one ASCII face in B's style: Hungry (brief: every member draws at least one face) | A |
+| Draw one ASCII face in B's style: Scared | C |
 | DESIGN.md A (log format) and D (extra metric) | A |
 | DESIGN.md B (thresholds): the format now, the numbers in Stage 2 | A, All agree |
 | DESIGN.md C (personality) and E (report style) | B |

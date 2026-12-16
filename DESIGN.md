@@ -17,15 +17,19 @@ Thresholds come from our own stress diary.
 
 Each "When" rule is taken from the brief. Our numeric rule comes from our measurements.
 
-| Mood | ASCII | When (from the brief) | Our rule (_proposal_) | Part | Face artist |
+| Mood | ASCII | When (from the brief) | Our rule (_proposal_) | Part | Pixel art / ASCII drawn by |
 |---|---|---|---|---|---|
-| Happy | `[^_^]~` | everything is below the warning levels | default | face | Youssef |
-| Tired | `[=_=]zz` | CPU usage or load average above our threshold | `cpu_pct > T_cpu` or `load1 > T_load` | senses | Raghad |
-| Hungry | `[o_P]~` | free **disk** space below our threshold | `disk_free_gb < T_disk` | senses | Raghad |
-| Feverish | `[@_@];` | CPU **temperature** high (in a VM: our extra metric) | `temp_c > T_temp`, or the extra metric if there's no sensor | senses | Youssef |
-| Scared | `[O_O]!!` | any security event from the guard dog | an event in `guard` output in the last few minutes | guard dog | Nadeen |
-| Worried | `[o_o;]?` | the brain predicts trouble in the next 30 minutes | the brain's prediction crosses a threshold | brain | Nadeen |
-| Sleeping | `[-_-]zZ` | low activity for several minutes | `cpu_pct < T_idle` for M minutes | face | Youssef |
+| Happy | `[^_^]~` | everything is below the warning levels | default | face | Youssef / Youssef |
+| Tired | `[=_=]zz` | CPU usage or load average above our threshold | `cpu_pct > T_cpu` or `load1 > T_load` | senses | Youssef / Youssef |
+| Hungry | `[o_P]~` | free **disk** space below our threshold | `disk_free_gb < T_disk` | senses | Youssef / Raghad |
+| Feverish | `[@_@];` | CPU **temperature** high (in a VM: our extra metric) | `temp_c > T_temp`, or the extra metric if there's no sensor | senses | Youssef / Youssef |
+| Scared | `[O_O]!!` | any security event from the guard dog | an event in `guard` output in the last few minutes | guard dog | Youssef / Nadeen |
+| Worried | `[o_o;]?` | the brain predicts trouble in the next 30 minutes | the brain's prediction crosses a threshold | brain | Youssef / Youssef |
+| Sleeping | `[-_-]zZ` | low activity for several minutes | `cpu_pct < T_idle` for M minutes | face | Youssef / Youssef |
+
+**Design owner: Youssef (Member B)** designs all 7 moods: the pixel art, the behaviour (walking, vape, latte), the sentences and
+the ASCII style. The brief says *every member draws at least one face*, so Raghad draws the ASCII face for Hungry and
+Nadeen draws the ASCII face for Scared, following Youssef's style; Youssef approves them.
 
 ### Priority when two moods are true (_proposal_)
 

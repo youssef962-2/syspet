@@ -2,11 +2,11 @@
 
 Repo: https://github.com/youssef962-2/syspet · Requirements: `docs/REQUIREMENTS.md` · Plan: `docs/STAGES.md` · Design: `DESIGN.md`
 
-| Member | Part | Branch | Folder | Drives the mood | Faces to draw | Reviews PRs of |
+| Member | Part | Branch | Folder | Drives the mood | Faces | Reviews PRs of |
 |---|---|---|---|---|---|---|
-| Raghad (@raghadelbanna) | Senses | `senses` | `collector/` | Tired, Hungry, Feverish | Tired, Hungry | Nadeen |
-| Youssef (@youssef962-2) | Face and skeleton | `face` | `web/`, `docker-compose.yml`, `README.md` | Happy, Sleeping, and picking the final mood | Happy, Feverish, Sleeping | Raghad |
-| Nadeen (@nadeennalaa) | Brain and Guard dog | `brain`, `guard-dog` | `brain/`, `guard/` | Worried, Scared | Scared, Worried | Youssef |
+| Raghad (@raghadelbanna) | Senses | `senses` | `collector/` | Tired, Hungry, Feverish | 1 ASCII face (Hungry) in Youssef's style | Nadeen |
+| Youssef (@youssef962-2) | Face and skeleton | `face` | `web/`, `docker-compose.yml`, `README.md` | Happy, Sleeping, and picking the final mood | **Designs all 7 moods** | Raghad |
+| Nadeen (@nadeennalaa) | Brain and Guard dog | `brain`, `guard-dog` | `brain/`, `guard/` | Worried, Scared | 1 ASCII face (Scared) in Youssef's style | Youssef |
 
 The review rotation means everyone reads a part they didn't build. That's exactly what the TA asks about in Explain-a-line.
 
@@ -18,6 +18,20 @@ The review rotation means everyone reads a part they didn't build. That's exactl
 4. **Record AI use honestly.** Add a row to `AI_LOG.md` for each session: what you asked, what you kept, what you changed. The brief says honest use is not penalized.
 5. **Use only lab-level tools:** bash, awk, `/proc`, `/sys`, `df`, `free`, `ss`, `sensors`, Docker, plain HTML/CSS/JS.
 6. **Deadline: Week 14.** Anything later, or missing the discussion, gets zero.
+
+## Before your first session: get the shared docs
+
+`CLAUDE.md`, `docs/REQUIREMENTS.md`, `docs/STAGES.md`, `docs/TEAM_BRIEFS.md` and `DESIGN.md` reach `main` when
+**PR #1** (Youssef's Stage 1 PR) is approved and merged. Your branch was created before that, so after the merge run:
+
+```bash
+cd ~/syspet
+git switch senses        # Nadeen: brain (and later guard-dog)
+git pull origin main     # brings the docs into your branch
+ls docs                  # you should see REQUIREMENTS.md, STAGES.md, TEAM_BRIEFS.md
+```
+
+If you cloned the repo **before 16 Dec 2026**, delete that folder and clone again: the history was cleaned that day.
 
 ## Git workflow, step by step
 
@@ -98,7 +112,7 @@ Your numbers decide three moods:
 You choose the thresholds from your own baseline and stress tests, and write them in DESIGN.md B ("our CPU idles at 8%, so Tired starts at 70%"). Watch out: the WSL disk is virtual (~1 TB), so `fallocate -l 1G` barely moves the used %. Pick a disk rule your test can actually trigger.
 
 **Stages:**
-- **Stage 1:** DESIGN.md A and D, plus the Tired and Hungry faces.
+- **Stage 1:** DESIGN.md A and D, plus one ASCII face (Hungry) in Youssef's style. Youssef designs every mood; the brief only asks each member to draw at least one face.
 - **Stage 2:** the collector and the first CPU stress test.
 - **Stage 3:** `alerts.log`.
 - **Stage 4:** the non-root, read-only container, plus your 3-test stress diary. The tests are CPU `yes > /dev/null &` for 2 min then kill it; disk `fallocate -l 1G big.tmp` then delete it; and memory (many tabs). Each needs screenshots showing your username and hostname, plus the matching history lines.
@@ -126,7 +140,7 @@ You choose the thresholds from your own baseline and stress tests, and write the
 Any event makes Jojo **Scared**. Your containers run as non-root and read-only. The guard dog needs to see the host's ports, processes and logs, so agree with Youssef how it runs in `docker-compose.yml`.
 
 **Stages:**
-- **Stage 1:** write the brain and guard output formats in DESIGN.md, plus the Scared and Worried faces.
+- **Stage 1:** write the brain and guard output formats in DESIGN.md, plus one ASCII face (Scared) in Youssef's style.
 - **Stage 2:** an awk moving-average prototype on a fake history.
 - **Stage 4:** the brain and guard dog connected to real data, plus your 3-test stress diary.
 - **Stage 5:** the numbers for the last-hour report, plus one bug story.
@@ -140,7 +154,7 @@ Any event makes Jojo **Scared**. Your containers run as non-root and read-only. 
 
 ## Youssef: Member B, Face and skeleton
 
-**Your job in one paragraph:** Jojo himself and everything that ties the parts together.
+**Your job in one paragraph:** Jojo himself and everything that ties the parts together. You design **all 7 moods and states**.
 - **The page** (`web/`): Jojo's pixel art and an ASCII face and sentence for each of the 7 moods, live numbers from `history.csv`, the last 5 alerts, and the mood priority order when two moods are true. Happy and Sleeping ("low activity for several minutes") are your rules.
 - **Jojo's behaviour:** walking around, vape puffs when chill, latte when panicked.
 - **`docker-compose.yml`:** at least collector, brain and web sharing one data volume, all non-root and read-only.
