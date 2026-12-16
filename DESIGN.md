@@ -4,17 +4,28 @@ Status: **draft (Stage 1)**. Items marked _proposal_ need team agreement; thresh
 
 ## 1. The creature
 
-- **Name:** _tbd_
-- **What it is:** a pixel-art creature based on Member B's face (original design, registered with the TA).
-- **Habit:** _tbd_ (a small quirk it does when idle, e.g. blinks, yawns, adjusts glasses)
-- **Art style:** pixel art, drawn in code as layers (base head + eyes + mouth + extras) so a new
-  mood is a new combination of layers.
+- **Name:** Jojo
+- **What it is:** a chibi pixel-art version of Member B (original design, registered with the TA).
+- **Look:** wavy dark hair with volume on top and faded sides, clear glasses, thick brows,
+  mustache and goatee, black tee, silver watch, white sneakers.
+- **Habit:** sips an iced Spanish latte when idle (and blinks). _To confirm._
+- **Art style:** 32 x 40 pixel art, drawn in code as layers (body, hair, eyes, mouth, extras) so a
+  new mood is a new combination of layers. Draft: `web/preview/jojo-v1.html`.
 - **Sketch registered with TA:** _date tbd_
 
 ## 2. Personality
 
-_tbd_: how it talks. Example voice for the sentence under the face:
-"My CPU is at 92%... I feel like I'm burning up!"
+Cute, mixing Arabic (written in Arabizi) and English. One short sentence under the face:
+
+| Mood | Example |
+|---|---|
+| Happy | "Kollo tamam! Just sipping my latte." |
+| Tired | "Ta3ban... the load has been high for ages." |
+| Hungry | "Ana ju3an! Only 300 MB of RAM left." |
+| Feverish | "Ya 7ar! CPU at 94%, my glasses are fogging." |
+| Scared | "Ya ummi! Someone keeps guessing my password." |
+| Worried | "Khayef shway... RAM fills up in 30 min." |
+| Sleeping | "Zzz... tisba7 3ala khair." |
 
 ## 3. The 7 moods
 

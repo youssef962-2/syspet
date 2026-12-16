@@ -18,10 +18,10 @@ Then open http://localhost:8080 *(port to be confirmed in Stage 3)*.
 
 | Part | Owner | Branch | Folder |
 |---|---|---|---|
-| Senses (collect and log) | Member A: _name_ | `senses` | `collector/` |
-| Face and skeleton (web, compose, README) | Member B: _name_ | `face` | `web/` |
-| Brain (prediction) | Member C: _name_ | `brain` | `brain/` |
-| Guard dog (security checks) | Member C: _name_ | `guard-dog` | `guard/` |
+| Senses (collect and log) | Member A: Raghad ([@raghadelbanna](https://github.com/raghadelbanna)) | `senses` | `collector/` |
+| Face and skeleton (web, compose, README) | Member B: [@youssef962-2](https://github.com/youssef962-2) | `face` | `web/` |
+| Brain (prediction) | Member C: Nadeen ([@nadeennalaa](https://github.com/nadeennalaa)) | `brain` | `brain/` |
+| Guard dog (security checks) | Member C: Nadeen ([@nadeennalaa](https://github.com/nadeennalaa)) | `guard-dog` | `guard/` |
 
 ### Face artists
 

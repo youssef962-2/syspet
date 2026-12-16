@@ -3,7 +3,7 @@
 From the course's "SysPet Project Stages" sheet. Each stage ends with a "done when" check.
 When working with Claude, start with: **"I'm Member X, working on Stage N"**.
 
-Legend: **A** = Senses, **B** = Face and skeleton, **C** = Brain and Guard dog, **All** = everyone.
+Legend: **A** = Senses (Raghad), **B** = Face and skeleton (@youssef962-2), **C** = Brain and Guard dog (Nadeen), **All** = everyone.
 
 ---
 

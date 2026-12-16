@@ -16,10 +16,10 @@ The full stage list and "done when" checks are in `docs/STAGES.md`. The design i
 
 | Member | Part | Branch | Only edit |
 |---|---|---|---|
-| A | Senses | `senses` | `collector/` |
-| B | Face and skeleton | `face` | `web/`, `docker-compose.yml`, `README.md` |
-| C | Brain | `brain` | `brain/` |
-| C | Guard dog | `guard-dog` | `guard/` |
+| A (Raghad, @raghadelbanna) | Senses | `senses` | `collector/` |
+| B (@youssef962-2) | Face and skeleton | `face` | `web/`, `docker-compose.yml`, `README.md` |
+| C (Nadeen, @nadeennalaa) | Brain | `brain` | `brain/` |
+| C (Nadeen, @nadeennalaa) | Guard dog | `guard-dog` | `guard/` |
 
 Shared files (`DESIGN.md`, `AI_LOG.md`, `evidence/`) can be edited by anyone, in small PRs.
 If a task needs a change in someone else's folder, say so and propose it; don't make it.
