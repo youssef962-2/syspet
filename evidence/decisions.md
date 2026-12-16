@@ -5,4 +5,4 @@
 | 2026-12-16 | Repo is public; `main` needs a PR and 1 approval, for everyone including the owner | Course asks for "pull requests only"; free GitHub only protects public repos | B |
 | 2026-12-16 | Pet art is pixel art drawn in code as layers | Easy for each member to draw a face; adding a mood live is just a new layer combination | B |
 | 2026-12-16 | Moods: Happy, Tired, Hungry, Feverish, Scared, Worried, Sleeping | From the course brief | B |
-| 2026-12-16 | Jojo's vape is drawn smooth (option 1: real shape with outline, smoky see-through black pod) on top of the pixel art | The pixel grid made the vape unreadable; a smooth layer keeps Jojo pixel art but the vape clear and true to the real one | B |
+| 2026-12-16 | Jojo's vape is drawn smooth (option 3: cartoon style with the real shape and a smoky see-through black pod) on top of the pixel art | The pixel grid made the vape unreadable; a smooth layer keeps Jojo pixel art but the vape clear and true to the real one | B |
