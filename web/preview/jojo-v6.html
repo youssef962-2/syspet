@@ -78,7 +78,7 @@
 <div class="controls" id="moodBtns"><span>Mood:</span></div>
 <div class="controls" id="themeBtns"><span>Place:</span></div>
 <div class="controls" id="timeBtns"><span>Time:</span></div>
-<div class="controls"><span>Sound:</span><button id="soundBtn">Off</button><span style="min-width:0">Placeholder sounds now. Your voice recordings go in <code>web/sounds/</code> and replace them.</span></div>
+<div class="controls"><span>Sound:</span><button id="soundBtn">Off</button><span style="min-width:0">Placeholder sounds now. Youssef's recordings (IDs in <code>web/sounds/README.md</code>) replace them.</span></div>
 
 <div class="panels">
   <div class="panel"><h3>Jojo's memory</h3><p id="memLine"></p><div class="week" id="week"></div><div class="legend" id="legend"></div></div>
@@ -570,9 +570,12 @@ function renderDog(cv,state,t){
 }
 
 // ================= 4. sound =================
-// Your voice: record each line and save it in web/sounds/ as happy.mp3, tired.mp3, hungry.mp3, fever.mp3,
-// scared.mp3, worried.mp3, sleep.mp3 (plus bark.mp3 and badge.mp3 if you like). If a file is there it plays;
-// if not, the placeholder sound below plays.
+// Youssef's voice: the recording IDs from web/sounds/README.md. When a sound is needed, one of its IDs
+// is picked at random and web/sounds/<ID>.mp3 plays. If that file isn't there yet, a placeholder plays.
+const VOICE = {
+  happy:['H1','H2'], tired:['T1','T2'], hungry:['G1','G2'], fever:['F1','F2'], scared:['S1','S2'],
+  worried:['W1','W2'], sleep:['Z1','Z2'], bark:['D1'], badge:['E1']
+};
 let soundOn=false, actx=null;
 function ac(){ return actx || (actx=new (window.AudioContext||window.webkitAudioContext)()); }
 function note(f,dur,delay=0,type='sine',vol=.12,to){
@@ -601,7 +604,8 @@ const SYNTH = {
 };
 function play(name){
   if (!soundOn) return;
-  const a=new Audio('../sounds/'+name+'.mp3'); let done=false;
+  const ids=VOICE[name]||[name], id=ids[Math.floor(Math.random()*ids.length)];
+  const a=new Audio('../sounds/'+id+'.mp3'); let done=false;
   const fallback=()=>{ if(!done){ done=true; SYNTH[name] && SYNTH[name](); } };
   a.onerror=fallback; a.play().catch(fallback);
 }
@@ -649,7 +653,7 @@ function unlock(id){ const b=BADGES.find(x=>x.id===id); if(!b||b.got) return; b.
 paintBadges();
 
 // ================= 7. live scene =================
-let mood='happy', theme='room', timeMode='auto', shownMood=null, moodStart=0, x=80, dir=1, walkPhase=0, lastT=null, dogX=0;
+let mood='happy', theme='desert', timeMode='auto', shownMood=null, moodStart=0, x=80, dir=1, walkPhase=0, lastT=null, dogX=0;
 const jojoEl=document.getElementById('jojo'), layers=makeStack(jojoEl,STYLE);
 function phaseNow(){ if (timeMode!=='auto') return timeMode; const h=new Date().getHours(); return h>=6&&h<17?'day':h>=17&&h<19?'sunset':'night'; }
 function lateNight(){ return timeMode==='night' || (timeMode==='auto' && new Date().getHours()<6); }
