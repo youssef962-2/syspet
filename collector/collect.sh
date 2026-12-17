@@ -9,6 +9,14 @@ N=5                                   # seconds between two lines
 OUT="data/history.csv"                # where the history is written
 DISK_PATH="${DISK_PATH:-/}"           # which disk df measures (Docker sets it to /host)
 HEADER="timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,iowait_pct"
+ALERTS="data/alerts.log"              # shared with the guard dog: append only (>>)
+
+# thresholds from my stress diary (DESIGN.md section B)
+T_LOAD=0.5                            # Tired: load above this
+T_CPU=5                               # Tired: or CPU % above this
+HUNGRY_DROP=0.5                       # Hungry: free GB this much below the start
+T_IOWAIT=10                           # Feverish (no sensor): iowait % above this
+T_TEMP=80                             # Feverish (with sensor): temperature above this
 
 # ---- start ----
 mkdir -p "$(dirname "$OUT")"          # make the data folder if it's missing
@@ -86,6 +94,22 @@ read_temp() {
     echo ""
   fi
 }
+# ---- alerts: one line in alerts.log when a problem STARTS ----
+above() {
+  # true if $1 > $2 (awk, because bash can't compare decimals)
+  awk -v a="$1" -v b="$2" 'BEGIN { exit !(a > b) }'
+}
+
+alert() {
+  # $1 = mood, $2 = reason (no commas). Append only, never >.
+  local line="$timestamp,senses,$1,$2"
+  echo "ALERT: $line"
+  printf '%s\n' "$line" >> "$ALERTS"
+}
+
+was_tired=0; was_hungry=0; was_feverish=0   # nothing is wrong at the start
+disk_start=""                               # free GB at the first line
+
 
 # ---- main loop: one line every N seconds ----
 echo "SysPet senses: writing to $OUT every $N seconds (Ctrl+C to stop)"
@@ -104,6 +128,32 @@ while true; do
   printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
     "$timestamp" "$epoch" "$cpu" "$load" "$mem" "$disk_free" "$disk_used" \
     "$rx" "$tx" "$temp" "$iowait" | tee -a "$OUT"
+  # ---- is each mood true now? 1 = yes, 0 = no ----
+  if [ -z "$disk_start" ]; then disk_start=$disk_free; fi
+  gap=$(awk -v s="$disk_start" -v f="$disk_free" 'BEGIN { printf "%.1f", s - f }')
+
+  tired=0
+  if above "$load" "$T_LOAD" || above "$cpu" "$T_CPU"; then tired=1; fi
+
+  hungry=0
+  if above "$gap" "$HUNGRY_DROP"; then hungry=1; fi
+
+  feverish=0
+  if [ -n "$temp" ]; then
+    if above "$temp" "$T_TEMP"; then feverish=1; fi
+  elif above "$iowait" "$T_IOWAIT"; then
+    feverish=1
+  fi
+
+  if [ -n "$temp" ]; then why="temp $temp C"; else why="iowait $iowait%"; fi
+
+
+  # ---- alert only when a mood STARTS (was 0, now 1) ----
+  if [ "$tired" -eq 1 ] && [ "$was_tired" -eq 0 ]; then alert Tired "load $load cpu $cpu%"; fi
+  if [ "$hungry" -eq 1 ] && [ "$was_hungry" -eq 0 ]; then alert Hungry "free disk $disk_free GB - $gap GB below start"; fi
+  if [ "$feverish" -eq 1 ] && [ "$was_feverish" -eq 0 ]; then alert Feverish "$why"; fi
+  was_tired=$tired; was_hungry=$hungry; was_feverish=$feverish
+
 
   # measuring took about 2 seconds (two 1-second readings), so sleep the rest
   if [ "$N" -gt 2 ]; then
