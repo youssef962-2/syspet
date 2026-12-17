@@ -107,7 +107,12 @@ min/avg/max table per metric, and the alerts from that hour.
 ## Alerts
 
 Shown on the page (last 5) and written to `alerts.log` **once when a problem starts**, not on every tick.
-Format: _tbd_.
+Format (agreed by all three): one line per alert, no header, append only (`>>`), no commas inside the message.
+
+`timestamp,source,mood,message`, e.g. `2026-12-17 19:13:11,senses,Feverish,iowait 31.3%`
+
+- source `senses` (Raghad): Tired, Hungry, Feverish. Source `guard` (Nadeen): Scared.
+- The web page shows the last 5 lines.
 
 ## Pitfalls found while checking both PDFs
 
