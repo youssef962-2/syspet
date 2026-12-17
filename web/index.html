@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SysPet</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>SysPet</h1>
+    <span class="tagline">Jojo · your computer has feelings</span>
+    <span id="status">Loading...</span>
+  </header>
+
+  <main>
+    <!-- Jojo's world: the desert, Jojo, the guard dog and the speech bubbles -->
+    <section class="scene" id="scene">
+      <canvas id="bg"></canvas>
+      <div class="bubble" id="bubble"><b></b><span></span></div>
+      <div class="dogbubble" id="dogbubble">WOOF! WOOF!</div>
+      <div class="dog" id="dogwrap"><canvas id="dogcv" width="40" height="32"></canvas></div>
+      <div class="jojo stack" id="jojo"></div>
+    </section>
+
+    <aside>
+      <h2>Live numbers</h2>
+      <div class="numbers">
+        <div><span>CPU</span><b id="cpu">-</b></div>
+        <div><span>Load (1 min)</span><b id="load">-</b></div>
+        <div><span>Memory</span><b id="mem">-</b></div>
+        <div><span>Disk</span><b id="disk">-</b></div>
+        <div><span>Network</span><b id="net">-</b></div>
+        <div><span>iowait</span><b id="iowait">-</b></div>
+        <div><span>Temperature</span><b id="temp">-</b></div>
+      </div>
+
+      <h2>Last 5 alerts</h2>
+      <ul id="alerts"><li class="none">No alerts yet</li></ul>
+
+      <button id="soundBtn">🔇 Sound: off</button>
+    </aside>
+  </main>
+
+  <!-- order matters: each file uses things defined in the files above it -->
+  <script src="js/art.js"></script>
+  <script src="js/sounds.js"></script>
+  <script src="js/moods.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

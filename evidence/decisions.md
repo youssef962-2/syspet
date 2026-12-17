@@ -13,3 +13,4 @@
 | 2026-12-17 | Tired = cpu > 80 ÷ threads, 3 readings in a row, no load | One yes = one busy thread on any laptop (16 or 20 threads). Youssef's calm load 0.55 gave false alerts. 3 readings stop on/off flapping | Raghad, Youssef, Nadeen |
 | 2026-12-17 | Log format = CSV with a header, one line every 5 s | One line = one moment; easy for awk (brain) and JavaScript (page) to cut by commas; opens in Excel; smaller than JSON | Raghad, team |
 
+| 2026-12-16 | Real CC0 recordings (BigSoundBank) for the dog, sigh, yawn, snore, sip, stomach and panting; code-made sounds for chimes, hum, scream, inhale and gulp | Real recordings sound far more natural; CC0 allows reuse in a public repo; credits kept in web/sounds/CREDITS.md | B |
