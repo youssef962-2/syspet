@@ -42,15 +42,21 @@ A security threat beats everything, and a real problem now beats a predicted one
 6. Sleeping
 7. Happy
 
-## A. Log format (owner: Raghad, _proposal_)
 
-CSV with a header line, one line every N seconds:
+## A. Log format (owner: Raghad, agreed)
+
+CSV with a header line, one line every N seconds (N = 5, set at the top of `collect.sh`):
 
 ```
-timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,extra
+timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,iowait_pct
 ```
 
-Empty field if a value isn't available (for example `temp_c` in WSL).
+- Separator: comma. Decimals use a dot, one digit (`92.4`).
+- `timestamp` is `YYYY-MM-DD HH:MM:SS`; `epoch` is the same moment in seconds (`date +%s`).
+- A value that isn't available is left empty (for example `temp_c` in WSL).
+- The column order doesn't change, because the brain and the web page read these columns.
+
+
 
 ## B. Thresholds
 
@@ -80,11 +86,16 @@ From our own stress diary, written like: "our CPU idles at 8%, so Tired starts a
 | Worried | "Khayef shway... the disk may fill up in 30 min." |
 | Sleeping | "Zzz... tisba7 3ala khair." |
 
-## D. Extra metric (owner: Raghad)
+## D. Extra metric (owner: Raghad): CPU iowait %
 
-_tbd_. Ideas from the brief: zombie processes, open files, logged-in users, USB devices. **It must have its own
-mood or reaction.** WSL usually has no temperature sensor, so the extra metric may also stand in for
-Feverish (the brief allows this "in a VM").
+- **What it is:** the % of time the CPU sits waiting for the disk to finish reading or writing.
+- **Where it comes from:** the `cpu` line of `/proc/stat` (5th number, iowait), two readings
+  1 second apart, the same way as `cpu_pct`.
+- **Measured on my laptop:** 0.0% when calm, 20–26% under `stress-ng --hdd 4`.
+- **Its mood:** WSL has no temperature sensor (`temp_c` stays empty), so iowait drives **Feverish**.
+- **Tested and rejected:** temperature (no sensor in WSL), battery power, CPU frequency,
+  throttling, context switches. Details in evidence/decisions.md.
+
 
 ## E. Report style
 
