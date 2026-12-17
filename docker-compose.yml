@@ -41,7 +41,6 @@ services:
 
   guard:                              # Nadeen: security checks -> guard.json + alerts.log (Scared)
     build: ./guard
-    profiles: ["later"]               # remove this line when guard/Dockerfile exists
     volumes:
       - syspet-data:/app/data
       - /var/log/auth.log:/var/log/auth.log:ro   # failed logins (read-only)
@@ -50,8 +49,9 @@ services:
     group_add:
       - "4"                           # the "adm" group, which may read auth.log
     read_only: true
-    depends_on:
-      - collector
+    depends_on:                       # start last, after web has opened its port,
+      - collector                     # so the "normal ports" baseline already includes it
+      - web
     restart: unless-stopped
 
 volumes:
