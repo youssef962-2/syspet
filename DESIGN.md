@@ -42,15 +42,21 @@ A security threat beats everything, and a real problem now beats a predicted one
 6. Sleeping
 7. Happy
 
-## A. Log format (owner: Raghad, _proposal_)
 
-CSV with a header line, one line every N seconds:
+## A. Log format (owner: Raghad, agreed)
+
+CSV with a header line, one line every N seconds (N = 5, set at the top of `collect.sh`):
 
 ```
-timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,extra
+timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,iowait_pct
 ```
 
-Empty field if a value isn't available (for example `temp_c` in WSL).
+- Separator: comma. Decimals use a dot, one digit (`92.4`).
+- `timestamp` is `YYYY-MM-DD HH:MM:SS`; `epoch` is the same moment in seconds (`date +%s`).
+- A value that isn't available is left empty (for example `temp_c` in WSL).
+- The column order doesn't change, because the brain and the web page read these columns.
+
+
 
 ## B. Thresholds
 
@@ -58,10 +64,12 @@ From our own stress diary, written like: "our CPU idles at 8%, so Tired starts a
 
 | Threshold | Our idle baseline | Value | Why (from our data) |
 |---|---|---|---|
-| T_cpu / T_load (Tired) | _tbd_ | _tbd_ | |
-| T_disk (Hungry) | _tbd_ | _tbd_ | |
-| T_temp or extra (Feverish) | _tbd_ | _tbd_ | |
-| T_idle, M minutes (Sleeping) | _tbd_ | _tbd_ | |
+| T_cpu / T_load (Tired) | cpu 0.0–0.2 %, load 0.00–0.05 | `load1 > 0.5` or `cpu_pct > 5` | One `yes` = cpu 6.2–6.8 % (1 of 16 threads) and load 0.00 → 0.95 in 2 min; load passes 0.5 after ~45 s. Load is the main signal. |
+| T_disk (Hungry) | free 948.3 GB, noise 0.0 GB | free < (free at start − 0.5 GB) | The 1 GB test lowers free by exactly 1.0 GB (3/3 repeats). Used % only moves 0.1 on the ~1 TB WSL disk, so we use free GB. |
+| T_temp or extra (Feverish) | iowait 0.0–0.1 %; no temp sensor in WSL | `temp_c > T_temp` if a sensor exists, else `iowait_pct > 10` | `stress-ng --hdd 4` gives iowait 19.9–36.7 %. |
+| T_idle, M minutes (Sleeping) | cpu 0.0–0.2 % | `cpu_pct < 0.5` for 3 minutes | The 10-minute calm baseline never went above 0.2 %. |
+
+Data: `evidence/stress-diary/raghad/2026-12-17-session1.csv` (Raghad, 2026-12-17).
 
 ## C. Personality
 
@@ -80,11 +88,16 @@ From our own stress diary, written like: "our CPU idles at 8%, so Tired starts a
 | Worried | "Khayef shway... the disk may fill up in 30 min." |
 | Sleeping | "Zzz... tisba7 3ala khair." |
 
-## D. Extra metric (owner: Raghad)
+## D. Extra metric (owner: Raghad): CPU iowait %
 
-_tbd_. Ideas from the brief: zombie processes, open files, logged-in users, USB devices. **It must have its own
-mood or reaction.** WSL usually has no temperature sensor, so the extra metric may also stand in for
-Feverish (the brief allows this "in a VM").
+- **What it is:** the % of time the CPU sits waiting for the disk to finish reading or writing.
+- **Where it comes from:** the `cpu` line of `/proc/stat` (5th number, iowait), two readings
+  1 second apart, the same way as `cpu_pct`.
+- **Measured on my laptop:** 0.0% when calm, 20–26% under `stress-ng --hdd 4`.
+- **Its mood:** WSL has no temperature sensor (`temp_c` stays empty), so iowait drives **Feverish**.
+- **Tested and rejected:** temperature (no sensor in WSL), battery power, CPU frequency,
+  throttling, context switches. Details in evidence/decisions.md.
+
 
 ## E. Report style
 
