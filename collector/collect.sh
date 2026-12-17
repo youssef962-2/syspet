@@ -49,3 +49,10 @@ read_mem() {
        /^MemAvailable:/ { a = $2 }
        END { printf "%.1f\n", 100 * (t - a) / t }' /proc/meminfo
 }
+
+# ---- disk free GB and used % (df) ----
+read_disk() {
+  df -Pk "$DISK_PATH" | awk 'NR == 2 {
+    printf "%.1f %.1f\n", $4 / 1048576, 100 * $3 / ($3 + $4)
+  }'
+}
