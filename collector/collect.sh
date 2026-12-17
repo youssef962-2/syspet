@@ -56,3 +56,23 @@ read_disk() {
     printf "%.1f %.1f\n", $4 / 1048576, 100 * $3 / ($3 + $4)
   }'
 }
+
+# ---- network KB/s received and sent (two readings of /proc/net/dev) ----
+read_net_bytes() {
+  # prints total bytes received and sent, all cards except lo
+  awk 'NR > 2 {
+    sub(/^ +/, "")
+    split($0, f, /[: ]+/)
+    if (f[1] != "lo") { rx += f[2]; tx += f[10] }
+  } END { printf "%.0f %.0f\n", rx, tx }' /proc/net/dev
+}
+
+net_kbps() {
+  local r1 s1 r2 s2
+  read -r r1 s1 <<< "$(read_net_bytes)"
+  sleep 1
+  read -r r2 s2 <<< "$(read_net_bytes)"
+  awk -v r=$((r2 - r1)) -v s=$((s2 - s1)) 'BEGIN {
+    printf "%.1f %.1f\n", r / 1024, s / 1024
+  }'
+}
