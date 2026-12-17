@@ -55,7 +55,7 @@ while true; do
         event_count=$((event_count + 1))
         last_event=$(date +%s)
         while read -r line; do         # one alert line for each new problem
-            printf '%s|guard|%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$line" >> "$ALERTS_LOG"
+            printf '%s,guard,Scared,%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$line" >> "$ALERTS_LOG"
         done <<< "$new"
     fi
 
