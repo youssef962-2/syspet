@@ -6,6 +6,7 @@ set -euo pipefail
 # ---------- settings (change them here only) ----------
 HERE=$(cd "$(dirname "$0")" && pwd)    # the full path of the folder this script lives in
 DATA_DIR="$HERE/../data"               # the shared folder the web page reads
+BASELINE_DIR="$DATA_DIR/baseline"      # where the checks keep "normal" (must match the checks)
 GUARD_JSON="$DATA_DIR/guard.json"      # the file the web page reads
 ALERTS_LOG="$DATA_DIR/alerts.log"      # one line is added when a new problem starts
 CURRENT="$DATA_DIR/guard_now.txt"      # the problems found in this round
@@ -38,8 +39,9 @@ write_json() {
 }
 
 # First start: learn what is normal (the ports and files right now).
-[ -f "$HERE/baseline/ports.txt" ] || "$HERE/check_ports.sh" save
-[ -f "$HERE/baseline/files.txt" ] || "$HERE/check_files.sh" save
+mkdir -p "$DATA_DIR"                   # make sure the shared folder exists
+[ -f "$BASELINE_DIR/ports.txt" ] || "$HERE/check_ports.sh" save
+[ -f "$BASELINE_DIR/files.txt" ] || "$HERE/check_files.sh" save
 
 : > "$PREVIOUS"                        # at the start there is no "round before"
 

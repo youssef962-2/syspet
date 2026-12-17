@@ -6,7 +6,8 @@ set -euo pipefail
 
 # ---------- settings (change them here only) ----------
 HERE=$(cd "$(dirname "$0")" && pwd)    # the full path of the folder this script lives in
-BASELINE="$HERE/baseline/files.txt"    # the saved fingerprints
+BASELINE_DIR="$HERE/../data/baseline"  # the baseline lives in the shared data folder
+BASELINE="$BASELINE_DIR/files.txt"     # the saved fingerprints
 WATCHED=(                              # the files the dog protects
     "/etc/passwd"
     "$HERE/watched/secret.txt"
@@ -15,6 +16,7 @@ WATCHED=(                              # the files the dog protects
 
 # Mode "save": store a fingerprint (sha256) of every watched file.
 if [ "${1:-}" = "save" ]; then
+    mkdir -p "$BASELINE_DIR"           # make the folder if it is missing (a fresh clone has none)
     sha256sum "${WATCHED[@]}" > "$BASELINE"
     echo "baseline saved: ${#WATCHED[@]} files"
     exit 0
