@@ -37,3 +37,15 @@ cpu_and_iowait() {
     printf "%.1f %.1f\n", 100 * (dt - di - dw) / dt, 100 * dw / dt
   }'
 }
+
+# ---- load average (1 minute) ----
+read_load() {
+  cut -d ' ' -f 1 /proc/loadavg
+}
+
+# ---- memory used % (/proc/meminfo) ----
+read_mem() {
+  awk '/^MemTotal:/ { t = $2 }
+       /^MemAvailable:/ { a = $2 }
+       END { printf "%.1f\n", 100 * (t - a) / t }' /proc/meminfo
+}
