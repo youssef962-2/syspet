@@ -5,8 +5,9 @@
 set -euo pipefail
 
 # ---------- settings (change them here only) ----------
-HERE=$(dirname "$0")                   # the folder this script lives in
-BASELINE="$HERE/baseline/ports.txt"
+HERE=$(cd "$(dirname "$0")" && pwd)    # the full path of the folder this script lives in
+BASELINE_DIR="$HERE/../data/baseline"  # the baseline lives in the shared data folder
+BASELINE="$BASELINE_DIR/ports.txt"     # the saved list of normal ports
 MAX_PORT=32767                         # ignore ports above this: Linux uses them for short-lived connections    # the saved list of normal ports
 # -------------------------------------------------------
 
@@ -16,6 +17,7 @@ list_ports() { ss -tuln | awk -v max="$MAX_PORT" 'NR>1 {n=split($5,a,":"); if (a
 
 # Mode "save": remember the ports that are open right now as normal.
 if [ "${1:-}" = "save" ]; then
+    mkdir -p "$BASELINE_DIR"
     list_ports > "$BASELINE"
     echo "baseline saved: $(wc -l < "$BASELINE") ports"
     exit 0
