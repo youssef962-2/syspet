@@ -41,10 +41,10 @@ services:
 
   guard:                              # Nadeen: security checks -> guard.json + alerts.log (Scared)
     build: ./guard
-    profiles: ["later"]               # remove this line when guard/Dockerfile exists
     volumes:
       - syspet-data:/app/data
       - /var/log/auth.log:/var/log/auth.log:ro   # failed logins (read-only)
+      - ./guard/watched:/app/guard/watched:ro    # the files the dog protects (from your laptop, read-only)
     network_mode: host                # see the laptop's real listening ports
     pid: host                         # see the laptop's real processes
     group_add:
