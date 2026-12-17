@@ -76,3 +76,13 @@ net_kbps() {
     printf "%.1f %.1f\n", r / 1024, s / 1024
   }'
 }
+
+# ---- CPU temperature (empty if the machine has no sensor, like WSL) ----
+read_temp() {
+  local zone="/sys/class/thermal/thermal_zone0/temp"
+  if [ -r "$zone" ]; then
+    awk '{ printf "%.1f\n", $1 / 1000 }' "$zone"
+  else
+    echo ""
+  fi
+}
