@@ -20,8 +20,8 @@ Each "When" rule is taken from the brief. Our numeric rule comes from our measur
 | Mood | ASCII | When (from the brief) | Our rule (_proposal_) | Part | Drawn by |
 |---|---|---|---|---|---|
 | Happy | `[^_^]~` | everything is below the warning levels | default | face | Youssef |
-| Tired | `[=_=]zz` | CPU usage or load average above our threshold | `cpu_pct > T_cpu` or `load1 > T_load` | senses | Youssef |
-| Hungry | `[o_P]~` | free **disk** space below our threshold | `disk_free_gb < T_disk` | senses | Youssef |
+| Tired | `[=_=]zz` | CPU usage or load average above our threshold | `cpu_pct > 80 ÷ threads`, 3 readings in a row | senses | Youssef |
+| Hungry | `[o_P]~` | free **disk** space below our threshold | free GB 0.5 below the highest of the last 10 min | senses | Youssef |
 | Feverish | `[@_@];` | CPU **temperature** high (in a VM: our extra metric) | `temp_c > T_temp`, or the extra metric if there's no sensor | senses | Youssef |
 | Scared | `[O_O]!!` | any security event from the guard dog | an event in `guard` output in the last few minutes | guard dog | Youssef |
 | Worried | `[o_o;]?` | the brain predicts trouble in the next 30 minutes | the brain's prediction crosses a threshold | brain | Youssef |
@@ -48,13 +48,14 @@ A security threat beats everything, and a real problem now beats a predicted one
 CSV with a header line, one line every N seconds (N = 5, set at the top of `collect.sh`):
 
 ```
-timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,iowait_pct
+timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,iowait_pct,threads
 ```
 
 - Separator: comma. Decimals use a dot, one digit (`92.4`).
 - `timestamp` is `YYYY-MM-DD HH:MM:SS`; `epoch` is the same moment in seconds (`date +%s`).
 - A value that isn't available is left empty (for example `temp_c` in WSL).
 - The column order doesn't change, because the brain and the web page read these columns.
+- `threads` (last column) = the laptop's thread count (`nproc`). Tired and Feverish thresholds are divided by it, so they work on any laptop. New columns are only added at the end.
 
 
 
@@ -64,9 +65,9 @@ From our own stress diary, written like: "our CPU idles at 8%, so Tired starts a
 
 | Threshold | Our idle baseline | Value | Why (from our data) |
 |---|---|---|---|
-| T_cpu / T_load (Tired) | cpu 0.0–0.2 %, load 0.00–0.05 | `load1 > 0.5` or `cpu_pct > 5` | One `yes` = cpu 6.2–6.8 % (1 of 16 threads) and load 0.00 → 0.95 in 2 min; load passes 0.5 after ~45 s. Load is the main signal. |
-| T_disk (Hungry) | free 948.3 GB, noise 0.0 GB | free < (free at start − 0.5 GB) | The 1 GB test lowers free by exactly 1.0 GB (3/3 repeats). Used % only moves 0.1 on the ~1 TB WSL disk, so we use free GB. |
-| T_temp or extra (Feverish) | iowait 0.0–0.1 %; no temp sensor in WSL | `temp_c > T_temp` if a sensor exists, else `iowait_pct > 10` | `stress-ng --hdd 4` gives iowait 19.9–36.7 %. |
+| T_cpu (Tired) | cpu 0.0–0.2 % | `cpu_pct > 80 ÷ threads` (5 on 16 threads), 3 readings in a row | One `yes` = one busy thread = 100 ÷ threads % (6.2–6.8 on 16), on any laptop. Load is not used: Youssef's calm load reached 0.55 and gave false alerts. 3 readings in a row stop on/off flapping. |
+| T_disk (Hungry) | free 948.3 GB, noise 0.0 GB | free < (highest free of the last 10 min − 0.5 GB) | The 1 GB test lowers free by exactly 1.0 GB (3/3). Used % only moves 0.1 on the ~1 TB disk. The 10-min window ignores slow changes over hours. |
+| T_temp or extra (Feverish) | iowait 0.0–0.1 %; no sensor in WSL | `temp_c > 80` if a sensor exists, else `iowait_pct > 160 ÷ threads` (10 on 16), 3 readings in a row | `stress-ng --hdd 4` gives iowait 19.9–36.7 % on 16 threads. |
 | T_idle, M minutes (Sleeping) | cpu 0.0–0.2 % | `cpu_pct < 0.5` for 3 minutes | The 10-minute calm baseline never went above 0.2 %. |
 
 Data: `evidence/stress-diary/raghad/2026-12-17-session1.csv` (Raghad, 2026-12-17).
