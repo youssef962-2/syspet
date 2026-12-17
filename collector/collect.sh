@@ -16,3 +16,24 @@ mkdir -p "$(dirname "$OUT")"          # make the data folder if it's missing
 if [ ! -f "$OUT" ]; then              # if the CSV doesn't exist yet...
   echo "$HEADER" > "$OUT"             # ...create it with the header line
 fi
+
+# ---- CPU % and iowait % (two readings of /proc/stat) ----
+read_cpu_line() {
+  # prints three numbers: total time, idle time, iowait time
+  awk '/^cpu / {
+    total = 0
+    for (i = 2; i <= 9; i++) total += $i
+    printf "%.0f %.0f %.0f\n", total, $5, $6
+  }' /proc/stat
+}
+
+cpu_and_iowait() {
+  local t1 i1 w1 t2 i2 w2
+  read -r t1 i1 w1 <<< "$(read_cpu_line)"
+  sleep 1
+  read -r t2 i2 w2 <<< "$(read_cpu_line)"
+  awk -v dt=$((t2 - t1)) -v di=$((i2 - i1)) -v dw=$((w2 - w1)) 'BEGIN {
+    if (dt == 0) { print "0.0 0.0"; exit }
+    printf "%.1f %.1f\n", 100 * (dt - di - dw) / dt, 100 * dw / dt
+  }'
+}
