@@ -64,10 +64,12 @@ From our own stress diary, written like: "our CPU idles at 8%, so Tired starts a
 
 | Threshold | Our idle baseline | Value | Why (from our data) |
 |---|---|---|---|
-| T_cpu / T_load (Tired) | _tbd_ | _tbd_ | |
-| T_disk (Hungry) | _tbd_ | _tbd_ | |
-| T_temp or extra (Feverish) | _tbd_ | _tbd_ | |
-| T_idle, M minutes (Sleeping) | _tbd_ | _tbd_ | |
+| T_cpu / T_load (Tired) | cpu 0.0–0.2 %, load 0.00–0.05 | `load1 > 0.5` or `cpu_pct > 5` | One `yes` = cpu 6.2–6.8 % (1 of 16 threads) and load 0.00 → 0.95 in 2 min; load passes 0.5 after ~45 s. Load is the main signal. |
+| T_disk (Hungry) | free 948.3 GB, noise 0.0 GB | free < (free at start − 0.5 GB) | The 1 GB test lowers free by exactly 1.0 GB (3/3 repeats). Used % only moves 0.1 on the ~1 TB WSL disk, so we use free GB. |
+| T_temp or extra (Feverish) | iowait 0.0–0.1 %; no temp sensor in WSL | `temp_c > T_temp` if a sensor exists, else `iowait_pct > 10` | `stress-ng --hdd 4` gives iowait 19.9–36.7 %. |
+| T_idle, M minutes (Sleeping) | cpu 0.0–0.2 % | `cpu_pct < 0.5` for 3 minutes | The 10-minute calm baseline never went above 0.2 %. |
+
+Data: `evidence/stress-diary/raghad/2026-12-17-session1.csv` (Raghad, 2026-12-17).
 
 ## C. Personality
 
