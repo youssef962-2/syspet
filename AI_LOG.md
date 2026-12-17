@@ -15,3 +15,4 @@ Every use of an AI tool goes here (the brief requires it): what we asked, what w
 
 | 2026-12-17 | B | AI assistant | Turn the Jojo preview into the live page; docker-compose with the syspet-data volume | Split page (data, moods, art, sounds, app), busybox web image, compose | _to fill_ |
 | 2026-12-17 | C | Claude (chat) | Build the guard dog (3 checks and a loop that writes guard.json and alerts.log), then fix a crash on a fresh clone and add its Dockerfile | The check scripts, guard.sh and the Dockerfile | Fixed a paste error in check_ports.sh; tested everything on my WSL machine; moved the baseline into data/ after Youssef found it crashed on his laptop |
+| 2026-12-17 | B | AI assistant | Make the page use Raghad's new rules; switch the guard dog on in compose and test it live | Steady/threads/10-min-window rules in moods.js, guard after web in compose | _to fill_ |
