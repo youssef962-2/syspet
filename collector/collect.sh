@@ -7,7 +7,7 @@ set -euo pipefail
 # ---- settings (all at the top) ----
 N=5                                   # seconds between two lines
 OUT="data/history.csv"                # where the history is written
-DISK_PATH="/"                         # which disk df measures
+DISK_PATH="${DISK_PATH:-/}"           # which disk df measures (Docker sets it to /host)
 HEADER="timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,iowait_pct"
 
 # ---- start ----
