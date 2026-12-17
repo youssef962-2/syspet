@@ -1,3 +1,4 @@
+# AI log
 
 Every use of an AI tool goes here (the brief requires it): what we asked, what we kept, and what we changed.
 
