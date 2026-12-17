@@ -1,5 +1,5 @@
 # docker-compose.yml - starts SysPet with one command: docker compose up   (owner: Youssef)
-# Then open http://localhost:8080 and meet Jojo.
+# Then open http://localhost:8080 and meet Jojo. (Port 8080 busy? Run: WEB_PORT=8081 docker compose up)
 #
 # All parts share ONE named volume, syspet-data (Raghad's idea): Docker manages it, so it works
 # the same on every laptop and for every user, with no ./data folder or permission problems.
@@ -21,7 +21,7 @@ services:
   web:                                # Youssef: the page with Jojo
     build: ./web
     ports:
-      - "8080:8080"
+      - "${WEB_PORT:-8080}:8080"      # page on http://localhost:8080; if 8080 is busy: WEB_PORT=8081 docker compose up
     volumes:
       - syspet-data:/www/data:ro      # reads the shared files, never writes them
     read_only: true
