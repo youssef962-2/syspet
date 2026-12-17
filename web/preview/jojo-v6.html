@@ -86,7 +86,7 @@
 <div class="controls"><span>Live sound:</span><button id="soundBtn">Off</button><span style="min-width:0">Turn on to hear Jojo react: mood sounds, vape puffs, latte sips, the dog barking.</span></div>
 
 <h2>Sound board</h2>
-<p class="lead">Click to hear every sound Jojo and the guard dog make. They are all made in code, so there are no audio files.</p>
+<p class="lead">Click to hear every sound Jojo and the guard dog make. Real recordings (CC0) are used where they sound better; the rest are made in code.</p>
 <div class="board" id="board"></div>
 
 <div class="panels">
@@ -621,6 +621,25 @@ const SFX = {
   dgrowl: ()=>{ tone(95,1.0,{type:'sawtooth',vol:.08,vib:10,vibRate:24,lp:450,att:.15}); },
   badge:  ()=>{ [523,659,784,1047].forEach((f,i)=>tone(f,.3,{delay:i*.08,type:'triangle',vol:.1})); tone(1568,.5,{delay:.36,vol:.05}); }
 };
+// Real recordings (CC0, from BigSoundBank; see web/sounds/CREDITS.md). Each plays a short slice:
+// start = where in the clip to begin (seconds), dur = how long to play, rate = speed (below 1 = slower and deeper).
+const REAL = {                                     // start points measured where each recording's sound begins
+  woof:   {file:'dog-bark',  start:0,   dur:3},
+  dgrowl: {file:'dog-growl', start:.2,  dur:3.5},
+  snore:  {file:'snore',     start:.4,  dur:4},
+  sigh:   {file:'sigh',      start:1.8, dur:3},
+  exhale: {file:'sigh',      start:1.8, dur:2.6, rate:.85},
+  yawn:   {file:'yawn',      start:1.0, dur:3.5},
+  sip:    {file:'sip',       start:.3,  dur:3},
+  growl:  {file:'stomach',   start:.1,  dur:2.2},
+  pant:   {file:'pant',      start:0,   dur:3}
+};
+function playReal(r){
+  const a=new Audio('../sounds/'+r.file+'.mp3'); a.preload='auto'; a.playbackRate=r.rate||1;
+  a.addEventListener('loadedmetadata',()=>{ a.currentTime=r.start||0; a.play().catch(()=>{}); },{once:true});
+  setTimeout(()=>{ const fade=setInterval(()=>{ if (a.volume<=.1){ a.pause(); clearInterval(fade); } else a.volume=Math.max(0,a.volume-.1); },40); }, r.dur*1000);
+}
+Object.keys(REAL).forEach(k=>{ SFX[k]=()=>playReal(REAL[k]); });   // real recordings replace the code-made versions
 const MOOD_SOUND = {happy:'happy', tired:'sigh', hungry:'growl', fever:'pant', scared:'scream', worried:'hmm', sleep:'yawn'};   // falling asleep: a yawn, then snoring
 function play(key){ if (soundOn && SFX[key]) SFX[key](); }
 soundBtn.onclick=()=>{ soundOn=!soundOn; soundBtn.textContent=soundOn?'On':'Off'; soundBtn.classList.toggle('on',soundOn);
@@ -634,7 +653,7 @@ const BOARD = [
   ['woof','Guard dog bark','"woof woof!" (security event)'], ['dgrowl','Guard dog growl','a low warning growl (worried)'], ['badge','Achievement','a little victory chime']
 ];
 BOARD.forEach(([k,name,what])=>{ const b=document.createElement('button'); b.className='sfx';
-  b.innerHTML='<b></b><span></span>'; b.querySelector('b').textContent='▶ '+name; b.querySelector('span').textContent=what;
+  b.innerHTML='<b></b><span></span>'; b.querySelector('b').textContent='▶ '+name; b.querySelector('span').textContent=what+(REAL[k]?' · real recording':' · made in code');
   b.onclick=()=>{ ac().resume(); SFX[k](); }; board.appendChild(b); });
 
 // ================= 5. memory: the worst day of the week =================
