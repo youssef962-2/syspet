@@ -8,16 +8,16 @@ set -euo pipefail
 N=5                                   # seconds between two lines
 OUT="data/history.csv"                # where the history is written
 DISK_PATH="${DISK_PATH:-/}"           # which disk df measures (Docker sets it to /host)
-HEADER="timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,iowait_pct"
+HEADER="timestamp,epoch,cpu_pct,load1,mem_used_pct,disk_free_gb,disk_used_pct,net_rx_kbps,net_tx_kbps,temp_c,iowait_pct,threads"
 ALERTS="data/alerts.log"              # shared with the guard dog: append only (>>)
+THREADS=$(nproc)                      # this laptop's thread count (16 on mine)
 
-# thresholds from my stress diary (DESIGN.md section B)
-T_LOAD=0.5                            # Tired: load above this
-T_CPU=5                               # Tired: or CPU % above this
+# thresholds from my stress diary (DESIGN.md section B), scaled to THREADS
+T_CPU=$(awk -v n="$THREADS" 'BEGIN { printf "%.1f", 80 / n }')     # Tired: ~1 core busy (5 on 16)
 HUNGRY_DROP=0.5                       # Hungry: free GB this much below the start
-T_IOWAIT=10                           # Feverish (no sensor): iowait % above this
+T_IOWAIT=$(awk -v n="$THREADS" 'BEGIN { printf "%.1f", 160 / n }') # Feverish: ~1.6 threads waiting (10 on 16)
 T_TEMP=80                             # Feverish (with sensor): temperature above this
-
+STEADY=3                              # Tired/Feverish change after 3 readings in a row
 # ---- start ----
 mkdir -p "$(dirname "$OUT")"          # make the data folder if it's missing
 
@@ -107,9 +107,18 @@ alert() {
   printf '%s\n' "$line" >> "$ALERTS"
 }
 
-was_tired=0; was_hungry=0; was_feverish=0   # nothing is wrong at the start
-disk_start=""                               # free GB at the first line
+# steady STATE RUN NOW: a mood only changes after STEADY readings in a row
+# disagree with it (stops on/off flapping). Prints the new state and run.
+steady() {
+  local state=$1 run=$2 now=$3
+  if [ "$now" -ne "$state" ]; then run=$((run + 1)); else run=0; fi
+  if [ "$run" -ge "$STEADY" ]; then state=$now; run=0; fi
+  echo "$state $run"
+}
 
+was_tired=0; was_hungry=0; was_feverish=0   # nothing is wrong at the start
+tired_on=0; tired_run=0; fever_on=0; fever_run=0
+disk_start=""                               # free GB at the first line
 
 # ---- main loop: one line every N seconds ----
 echo "SysPet senses: writing to $OUT every $N seconds (Ctrl+C to stop)"
@@ -125,15 +134,16 @@ while true; do
   read -r rx tx <<< "$(net_kbps)"
   temp=$(read_temp)
 
-  printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
+  printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
     "$timestamp" "$epoch" "$cpu" "$load" "$mem" "$disk_free" "$disk_used" \
-    "$rx" "$tx" "$temp" "$iowait" | tee -a "$OUT"
-  # ---- is each mood true now? 1 = yes, 0 = no ----
+    "$rx" "$tx" "$temp" "$iowait" "$THREADS" | tee -a "$OUT"
+
+  # ---- is each mood true in THIS reading? 1 = yes, 0 = no ----
   if [ -z "$disk_start" ]; then disk_start=$disk_free; fi
   gap=$(awk -v s="$disk_start" -v f="$disk_free" 'BEGIN { printf "%.1f", s - f }')
 
   tired=0
-  if above "$load" "$T_LOAD" || above "$cpu" "$T_CPU"; then tired=1; fi
+  if above "$cpu" "$T_CPU"; then tired=1; fi
 
   hungry=0
   if above "$gap" "$HUNGRY_DROP"; then hungry=1; fi
@@ -147,13 +157,15 @@ while true; do
 
   if [ -n "$temp" ]; then why="temp $temp C"; else why="iowait $iowait%"; fi
 
+  # ---- Tired and Feverish only change after STEADY readings in a row ----
+  read -r tired_on tired_run <<< "$(steady "$tired_on" "$tired_run" "$tired")"
+  read -r fever_on fever_run <<< "$(steady "$fever_on" "$fever_run" "$feverish")"
 
   # ---- alert only when a mood STARTS (was 0, now 1) ----
-  if [ "$tired" -eq 1 ] && [ "$was_tired" -eq 0 ]; then alert Tired "load $load cpu $cpu%"; fi
+  if [ "$tired_on" -eq 1 ] && [ "$was_tired" -eq 0 ]; then alert Tired "cpu $cpu% load $load"; fi
   if [ "$hungry" -eq 1 ] && [ "$was_hungry" -eq 0 ]; then alert Hungry "free disk $disk_free GB - $gap GB below start"; fi
-  if [ "$feverish" -eq 1 ] && [ "$was_feverish" -eq 0 ]; then alert Feverish "$why"; fi
-  was_tired=$tired; was_hungry=$hungry; was_feverish=$feverish
-
+  if [ "$fever_on" -eq 1 ] && [ "$was_feverish" -eq 0 ]; then alert Feverish "$why"; fi
+  was_tired=$tired_on; was_hungry=$hungry; was_feverish=$fever_on
 
   # measuring took about 2 seconds (two 1-second readings), so sleep the rest
   if [ "$N" -gt 2 ]; then
