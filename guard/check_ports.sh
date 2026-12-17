@@ -6,13 +6,13 @@ set -euo pipefail
 
 # ---------- settings (change them here only) ----------
 HERE=$(dirname "$0")                   # the folder this script lives in
-BASELINE="$HERE/baseline/ports.txt"    # the saved list of normal ports
+BASELINE="$HERE/baseline/ports.txt"
+MAX_PORT=32767                         # ignore ports above this: Linux uses them for short-lived connections    # the saved list of normal ports
 # -------------------------------------------------------
 
 # Prints every listening port as "protocol/port", for example tcp/22, without duplicates.
-list_ports() {
-    ss -tuln | awk 'NR>1 {n=split($5,a,":"); print $1 "/" a[n]}' | sort -u
-}
+list_ports() { ss -tuln | awk -v max="$MAX_PORT" 'NR>1 {n=split($5,a,":"); if (a[n] <= max) print $1 "/" a[n]}' | sort -u
+    }
 
 # Mode "save": remember the ports that are open right now as normal.
 if [ "${1:-}" = "save" ]; then
