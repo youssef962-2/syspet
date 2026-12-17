@@ -15,6 +15,8 @@ THREADS=$(nproc)                      # this laptop's thread count (16 on mine)
 # thresholds from my stress diary (DESIGN.md section B), scaled to THREADS
 T_CPU=$(awk -v n="$THREADS" 'BEGIN { printf "%.1f", 80 / n }')     # Tired: ~1 core busy (5 on 16)
 HUNGRY_DROP=0.5                       # Hungry: free GB this much below the start
+WINDOW=600                            # Hungry: compare with the highest free GB of the last 10 minutes
+
 T_IOWAIT=$(awk -v n="$THREADS" 'BEGIN { printf "%.1f", 160 / n }') # Feverish: ~1.6 threads waiting (10 on 16)
 T_TEMP=80                             # Feverish (with sensor): temperature above this
 STEADY=3                              # Tired/Feverish change after 3 readings in a row
@@ -118,7 +120,6 @@ steady() {
 
 was_tired=0; was_hungry=0; was_feverish=0   # nothing is wrong at the start
 tired_on=0; tired_run=0; fever_on=0; fever_run=0
-disk_start=""                               # free GB at the first line
 
 # ---- main loop: one line every N seconds ----
 echo "SysPet senses: writing to $OUT every $N seconds (Ctrl+C to stop)"
@@ -139,9 +140,10 @@ while true; do
     "$rx" "$tx" "$temp" "$iowait" "$THREADS" | tee -a "$OUT"
 
   # ---- is each mood true in THIS reading? 1 = yes, 0 = no ----
-  if [ -z "$disk_start" ]; then disk_start=$disk_free; fi
-  gap=$(awk -v s="$disk_start" -v f="$disk_free" 'BEGIN { printf "%.1f", s - f }')
-
+  # Hungry's reference: the highest free GB in the last WINDOW seconds of history.csv
+  disk_top=$(tail -n $((WINDOW / N + 5)) "$OUT" | awk -F, -v since=$((epoch - WINDOW)) \
+    '$2 + 0 >= since && $6 + 0 > top { top = $6 + 0 } END { printf "%.1f", top }')
+  gap=$(awk -v s="$disk_top" -v f="$disk_free" 'BEGIN { printf "%.1f", s - f }')
   tired=0
   if above "$cpu" "$T_CPU"; then tired=1; fi
 
@@ -163,7 +165,7 @@ while true; do
 
   # ---- alert only when a mood STARTS (was 0, now 1) ----
   if [ "$tired_on" -eq 1 ] && [ "$was_tired" -eq 0 ]; then alert Tired "cpu $cpu% load $load"; fi
-  if [ "$hungry" -eq 1 ] && [ "$was_hungry" -eq 0 ]; then alert Hungry "free disk $disk_free GB - $gap GB below start"; fi
+  if [ "$hungry" -eq 1 ] && [ "$was_hungry" -eq 0 ]; then alert Hungry "free disk $disk_free GB - $gap GB below the 10-min high"; fi
   if [ "$fever_on" -eq 1 ] && [ "$was_feverish" -eq 0 ]; then alert Feverish "$why"; fi
   was_tired=$tired_on; was_hungry=$hungry; was_feverish=$fever_on
 
