@@ -86,3 +86,27 @@ read_temp() {
     echo ""
   fi
 }
+
+# ---- main loop: one line every N seconds ----
+echo "SysPet senses: writing to $OUT every $N seconds (Ctrl+C to stop)"
+
+while true; do
+  epoch=$(date +%s)
+  timestamp=$(date -d "@$epoch" '+%F %T')
+
+  read -r cpu iowait <<< "$(cpu_and_iowait)"
+  load=$(read_load)
+  mem=$(read_mem)
+  read -r disk_free disk_used <<< "$(read_disk)"
+  read -r rx tx <<< "$(net_kbps)"
+  temp=$(read_temp)
+
+  printf '%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n' \
+    "$timestamp" "$epoch" "$cpu" "$load" "$mem" "$disk_free" "$disk_used" \
+    "$rx" "$tx" "$temp" "$iowait" | tee -a "$OUT"
+
+  # measuring took about 2 seconds (two 1-second readings), so sleep the rest
+  if [ "$N" -gt 2 ]; then
+    sleep $((N - 2))
+  fi
+done
