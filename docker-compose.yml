@@ -49,8 +49,9 @@ services:
     group_add:
       - "4"                           # the "adm" group, which may read auth.log
     read_only: true
-    depends_on:
-      - collector
+    depends_on:                       # start last, after web has opened its port,
+      - collector                     # so the "normal ports" baseline already includes it
+      - web
     restart: unless-stopped
 
 volumes:
