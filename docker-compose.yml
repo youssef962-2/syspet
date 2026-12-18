@@ -31,7 +31,6 @@ services:
 
   brain:                              # Nadeen: predicts the mood 30 min ahead -> brain.json (Worried)
     build: ./brain
-    profiles: ["later"]               # remove this line when brain/Dockerfile exists
     volumes:
       - syspet-data:/app/data
     read_only: true
