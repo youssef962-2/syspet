@@ -6,3 +6,6 @@ data/*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# test data for the page (in Docker this folder is the syspet-data volume)
+web/data/

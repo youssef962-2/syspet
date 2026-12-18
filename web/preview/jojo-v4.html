@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jojo v4: smooth vape and live scene</title>
+<style>
+  body { margin: 0; padding: 24px; background: #1b1b1d; color: #eee; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 30px 0 4px; }
+  p.lead { margin: 0 0 14px; color: #aaa; font-size: 14px; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .tile { background: #2a2a2d; border-radius: 12px; padding: 12px 10px 14px; text-align: center; }
+  .stack { position: relative; width: 219px; height: 270px; margin: 0 auto; }
+  .stack canvas { position: absolute; left: 0; top: 0; width: 219px; height: 270px; }
+  .stack canvas.px { image-rendering: pixelated; }
+  .tile .stack { background: #f6efe6; border-radius: 10px; }
+  .tname { font-size: 16px; font-weight: 600; margin: 10px 0 2px; }
+  .tdesc { font-size: 13px; color: #bbb; margin: 0; line-height: 1.45; }
+
+  .scene { position: relative; height: 380px; border-radius: 14px; overflow: hidden; background: #f3e7d7; }
+  .wall { position: absolute; inset: 0 0 70px 0; background: #efe2cf; }
+  .window { position: absolute; top: 30px; right: 60px; width: 120px; height: 90px; border: 6px solid #8a6a4a; border-radius: 6px; background: #9fd3f5; }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #b98f66; border-top: 6px solid #8a6a4a; }
+  .jojo { position: absolute; bottom: 22px; width: 219px; height: 270px; }
+  .bubble { position: absolute; bottom: 300px; width: 230px; background: #fff; color: #1a1411; border: 3px solid #1a1411; border-radius: 12px; padding: 6px 10px; font-size: 13px; line-height: 1.35; text-align: center; }
+  .bubble b { font-family: ui-monospace, Consolas, monospace; display: block; font-size: 15px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; align-items: center; }
+  .controls button { background: #2a2a2d; color: #eee; border: 1px solid #555; border-radius: 8px; padding: 7px 12px; font-size: 14px; cursor: pointer; }
+  .controls button.on { background: #F4C542; color: #1a1411; border-color: #F4C542; font-weight: 600; }
+  .controls span { color: #aaa; font-size: 13px; margin-left: 8px; }
+  code { background: #2a2a2d; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Jojo v4</h1>
+<p class="lead">Jojo stays pixel art. The vape is drawn smooth on a second layer on top. Pick one of the 3 vape styles, then watch Jojo live below.</p>
+
+<h2>3 ways to draw the vape</h2>
+<div class="opts" id="opts"></div>
+
+<h2>Live Jojo</h2>
+<p class="lead">Jojo walks around. When chill (Happy) he takes a vape puff and exhales. When panicked (Scared, Worried) he gulps his iced Spanish latte. When tired he sips it slowly. Each mood's behaviour is one line in the <code>BEHAVIOUR</code> table, so it's easy to change live in the discussion.</p>
+<div class="scene" id="scene">
+  <div class="wall"></div><div class="window"></div><div class="floor"></div>
+  <div class="bubble" id="bubble"></div>
+  <div class="jojo stack" id="jojo"></div>
+</div>
+<div class="controls" id="moodBtns"></div>
+<div class="controls" id="styleBtns"><span>Vape style:</span></div>
+
+<script>
+// ================= palette =================
+const P = {
+  ol:'#1A1411', skin:'#D9A47E', skinD:'#B98060', blush:'#E98A8A', hair:'#231812', hairH:'#3E2C21',
+  fade:'#5B4A40', w:'#FFFFFF', eyeW:'#F7F3EE', iris:'#3A2418', lip:'#B86A5E', mouthD:'#5A1E1E',
+  tongue:'#E26C7C', shirt:'#1C1C1E', shirtH:'#2E2E31', pants:'#3A3A3C', shoe:'#F4F4F2', watch:'#C9CDD1',
+  glass:'#CFDCE3', latteT:'#EEDFC4', latteB:'#A8714A', cup:'#DDE6EA', ice:'#9CC9F0', red:'#E24B4A',
+  sweat:'#8EC5F2', z:'#6C63D9', gold:'#F4C542', bun:'#C98A3C', patty:'#6B3A1E', lettuce:'#5DAA4A',
+  bags:'#8C6A70', steam:'#F08A4B'
+};
+const LW = 220, LH = 270;
+
+// ================= helpers =================
+function ell(c,x,y,rx,ry,fill,stroke,lw){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=lw||3;c.strokeStyle=stroke;c.stroke()}}
+function rr(c,x,y,w,h,r,fill,stroke,lw){c.beginPath();c.roundRect(x,y,w,h,r);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=lw||3;c.strokeStyle=stroke;c.stroke()}}
+function line(c,pts,lw,color){c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.lineWidth=lw;c.strokeStyle=color;c.lineCap='round';c.lineJoin='round';c.stroke()}
+function curve(c,x1,y1,cx,cy,x2,y2,lw,color){c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo(cx,cy,x2,y2);c.lineWidth=lw;c.strokeStyle=color;c.lineCap='round';c.stroke()}
+function drop(c,x,y,s){c.beginPath();c.moveTo(x,y-s*1.7);c.bezierCurveTo(x+s,y-s*.3,x+s,y+s,x,y+s);c.bezierCurveTo(x-s,y+s,x-s,y-s*.3,x,y-s*1.7);c.fillStyle=P.sweat;c.fill();c.lineWidth=1.5;c.strokeStyle=P.ol;c.stroke()}
+function facePath(c){c.beginPath();c.moveTo(100,34);c.bezierCurveTo(140,34,159,62,157,98);c.bezierCurveTo(155,132,128,160,100,162);c.bezierCurveTo(72,160,45,132,43,98);c.bezierCurveTo(41,62,60,34,100,34);c.closePath()}
+function arm(c,x1,y1,x2,y2){ line(c,[x1,y1,x2,y2],17,P.ol); line(c,[x1,y1,x2,y2],12,P.skin); }
+
+// ================= body =================
+function legs(c,walk){
+  const a = walk==null ? 0 : Math.min(0,Math.sin(walk)*4), b = walk==null ? 0 : Math.min(0,-Math.sin(walk)*4);
+  rr(c,84,222+a,14,16,3,P.pants,P.ol,2.5); rr(c,102,222+b,14,16,3,P.pants,P.ol,2.5);
+  rr(c,76,234+a,24,11,5,P.shoe,P.ol,2.5);  rr(c,100,234+b,24,11,5,P.shoe,P.ol,2.5);
+}
+function latteCup(c){                       // cup drawn around (0,0): top y=-20, bottom y=+20
+  c.save(); c.beginPath(); c.moveTo(-12,-20); c.lineTo(12,-20); c.lineTo(9,20); c.lineTo(-9,20); c.closePath();
+  c.fillStyle=P.cup; c.fill(); c.clip(); c.fillStyle=P.latteT; c.fillRect(-14,-14,28,12); c.fillStyle=P.latteB; c.fillRect(-14,-2,28,24);
+  rr(c,-7,-11,6,6,1,'rgba(255,255,255,.7)'); rr(c,1,-7,6,6,1,'rgba(255,255,255,.7)'); c.restore();
+  c.beginPath(); c.moveTo(-12,-20); c.lineTo(12,-20); c.lineTo(9,20); c.lineTo(-9,20); c.closePath(); c.lineWidth=2; c.strokeStyle=P.ol; c.stroke();
+  ell(c,0,-20,13,4,P.w,P.ol,2);
+}
+function torso(c,pose){
+  rr(c,88,150,24,22,6,P.skinD);
+  rr(c,50,172,24,32,11,P.shirt,P.ol,3); rr(c,126,172,24,32,11,P.shirt,P.ol,3);
+  rr(c,62,166,76,62,18,P.shirt,P.ol,3);
+  curve(c,86,168,100,178,114,168,3,P.shirtH);
+  if (pose.vape!=='up'){ rr(c,53,198,15,26,7,P.skin,P.ol,2.5); rr(c,53,213,15,3,1,P.hair); }       // left arm + bracelet
+  if (pose.latte!=='up'){ rr(c,132,198,15,26,7,P.skin,P.ol,2.5); rr(c,130,211,19,7,2,P.watch,P.ol,2); rr(c,136,212,7,5,1,P.iris); }
+  if (pose.latte==='down'){ c.save(); c.translate(140,208); latteCup(c); c.restore();
+    rr(c,142,168,4,20,2,P.lettuce,P.ol,1.5); ell(c,140,222,7,6,P.skin,P.ol,2); }
+}
+function raisedArms(c,pose){
+  if (pose.vape==='up') arm(c,60,192,84,170);                              // hand is drawn on the smooth layer
+  if (pose.latte==='up'){ arm(c,140,192,121,176);
+    line(c,[118,146,104,140],6,P.ol); line(c,[118,146,104,140],3.5,P.lettuce);   // straw to the mouth
+    c.save(); c.translate(121,163); c.rotate(-.12); latteCup(c); c.restore();
+    ell(c,121,174,7,6,P.skin,P.ol,2); }
+}
+
+// ================= head =================
+function head(c,mood){
+  ell(c,42,104,9,14,P.skin,P.ol,3); ell(c,158,104,9,14,P.skin,P.ol,3);
+  ell(c,43,105,4,7,P.skinD); ell(c,157,105,4,7,P.skinD);
+  facePath(c); c.fillStyle=P.skin; c.fill(); c.lineWidth=3; c.strokeStyle=P.ol; c.stroke();
+  c.save(); facePath(c); c.clip();
+  c.fillStyle=P.fade; c.globalAlpha=.85; c.fillRect(38,52,14,52); c.fillRect(148,52,14,52);
+  c.globalAlpha=.16; c.beginPath(); c.moveTo(44,112); c.bezierCurveTo(48,142,72,161,100,163); c.bezierCurveTo(128,161,152,142,156,112);
+  c.lineWidth=16; c.strokeStyle=P.hair; c.stroke(); c.globalAlpha=1;
+  if (mood==='fever'){ c.fillStyle='rgba(226,75,74,.30)'; c.fillRect(30,30,140,140); }
+  if (mood==='scared'){ const g=c.createLinearGradient(0,50,0,112); g.addColorStop(0,'rgba(120,150,230,.75)'); g.addColorStop(1,'rgba(120,150,230,0)'); c.fillStyle=g; c.fillRect(30,30,140,90); }
+  c.restore();
+  const curls=[[56,62,19],[66,42,22],[86,30,22],[108,24,24],[130,31,22],[146,48,19],[152,66,13],[48,74,11]];
+  if (mood==='scared') curls.push([80,10,10],[104,4,11],[128,10,10],[60,24,9],[146,26,9]);
+  curls.forEach(([x,y,r])=>ell(c,x,y,r+3,r+3,P.ol));
+  curls.forEach(([x,y,r])=>ell(c,x,y,r,r,P.hair));
+  ell(c,84,64,8,8,P.hair); ell(c,78,72,5.5,5.5,P.hair); curve(c,74,58,70,70,77,77,3,P.ol);
+  [[90,34,10],[116,27,10],[139,41,8],[64,46,8]].forEach(([x,y,r])=>{c.beginPath();c.arc(x,y,r,Math.PI*1.1,Math.PI*1.65);c.lineWidth=3;c.strokeStyle=P.hairH;c.stroke()});
+}
+const BROWS = {
+  normal:[64,80,78,76,92,78], happy:[64,77,78,68,92,74], tired:[66,84,80,80,92,79],
+  hungry:[64,74,78,68,92,72], fever:[64,82,80,80,92,75], scared:[64,70,78,60,92,68],
+  worried:[64,82,80,80,92,71], sleep:[64,82,78,80,92,82]
+};
+function brows(c,mood){ const b=BROWS[mood]||BROWS.normal;
+  curve(c,b[0],b[1],b[2],b[3],b[4],b[5],7,P.hair); curve(c,200-b[0],b[1],200-b[2],b[3],200-b[4],b[5],7,P.hair); }
+function eye(c,cx,cy,mood){
+  if (mood==='happy'){ curve(c,cx-10,cy+3,cx,cy-10,cx+10,cy+3,4.5,P.ol); return; }
+  if (mood==='sleep'){ curve(c,cx-10,cy-1,cx,cy+9,cx+10,cy-1,4,P.ol); return; }
+  if (mood==='fever'){ c.beginPath(); for(let a=0;a<Math.PI*5;a+=.2){const r=1+a*1.6;c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)} c.lineWidth=2.5;c.strokeStyle=P.ol;c.stroke(); return; }
+  if (mood==='scared'){ ell(c,cx,cy,12,12,P.eyeW,P.ol,2.5); ell(c,cx,cy+1,2.8,2.8,P.ol); return; }
+  c.save(); c.beginPath(); c.ellipse(cx,cy,12,8.5,0,0,Math.PI*2); c.fillStyle=P.eyeW; c.fill(); c.clip();
+  let ix=cx, iy=cy+1, ir=6.5;
+  if (mood==='worried') ix=cx+5;
+  if (mood==='hungry'){ ix=cx+3; iy=cy-1; ir=7.5; }
+  ell(c,ix,iy,ir,ir,P.iris); ell(c,ix,iy,3,3,'#000'); ell(c,ix-2,iy-2.5,2.2,2.2,P.w);
+  if (mood==='hungry') ell(c,ix+2.5,iy+2,1.4,1.4,P.w);
+  if (mood==='tired'){ c.fillStyle=P.skin; c.fillRect(cx-13,cy-10,26,10); }
+  c.restore();
+  if (mood==='tired'){ line(c,[cx-12,cy,cx+12,cy],3.5,P.ol); curve(c,cx-9,cy+10,cx,cy+15,cx+9,cy+10,3,P.bags); }
+  else curve(c,cx-13,cy-1,cx,cy-12,cx+13,cy-1,3.5,P.ol);
+}
+function glasses(c,mood){
+  const dy = mood==='sleep' ? -40 : 0;
+  [[59,78],[103,78]].forEach(([x,y])=>{
+    rr(c,x,y+dy,38,31,11, mood==='fever'?'rgba(255,255,255,.55)':'rgba(220,235,245,.18)');
+    rr(c,x,y+dy,38,31,11,null,P.glass,4); rr(c,x,y+dy,38,31,11,null,'rgba(26,20,17,.35)',1);
+    line(c,[x+27,y+5+dy,x+31,y+11+dy],2.5,'rgba(255,255,255,.85)');
+  });
+  curve(c,97,88+dy,100,84+dy,103,88+dy,3.5,P.glass);
+  line(c,[59,88+dy,45,94+dy],3.5,P.glass); line(c,[141,88+dy,155,94+dy],3.5,P.glass);
+}
+function nose(c){ curve(c,103,97,109,111,104,120,3,P.skinD); curve(c,94,121,100,126,106,121,2.5,P.skinD); }
+function beard(c){
+  c.beginPath(); c.moveTo(83,132); c.quadraticCurveTo(100,124,117,132); c.lineTo(118,135); c.quadraticCurveTo(100,129,82,135); c.closePath(); c.fillStyle=P.hair; c.fill();
+  c.beginPath(); c.moveTo(89,148); c.quadraticCurveTo(100,145,111,148); c.quadraticCurveTo(113,159,100,164); c.quadraticCurveTo(87,159,89,148); c.fillStyle=P.hair; c.fill();
+  rr(c,98,141,4,5,2,P.hair);
+}
+function mouth(c,m){
+  if (m==='sip'||m==='puff'){ ell(c,100,140,4.5,4,P.mouthD,P.ol,1.5); return; }
+  if (m==='happy'){ c.beginPath(); c.moveTo(84,136); c.lineTo(116,136); c.quadraticCurveTo(114,156,100,156); c.quadraticCurveTo(86,156,84,136);
+    c.fillStyle=P.mouthD; c.fill(); c.lineWidth=2.5; c.strokeStyle=P.ol; c.stroke(); rr(c,87,136,26,5,2,P.w); ell(c,100,151,8,3.5,P.tongue); return; }
+  if (m==='tired'){ ell(c,100,142,7,10,P.mouthD,P.ol,2.5); ell(c,100,148,4,2.5,P.tongue); return; }
+  if (m==='hungry'){ curve(c,88,138,100,142,112,138,3,P.lip);
+    c.save(); c.translate(108,143); c.rotate(.35); ell(c,0,0,9,6,P.tongue,P.ol,2); line(c,[-5,0,5,0],1.5,'#B04558'); c.restore(); drop(c,89,146,3); return; }
+  if (m==='fever'){ curve(c,91,142,100,135,109,142,3,P.mouthD); return; }
+  if (m==='scared'){ ell(c,100,144,9,11,P.mouthD,P.ol,2.5); rr(c,93,134,14,4,1,P.w); return; }
+  if (m==='worried'){ line(c,[88,140,94,136,100,140,106,136,112,140],3,P.mouthD); return; }
+  if (m==='sleep'){ ell(c,100,140,3.5,4,P.mouthD); return; }
+  curve(c,90,139,100,141,110,139,3,P.lip);
+}
+function signs(c,mood,t){
+  if (mood==='happy') [[176,20],[30,40],[186,70]].forEach(([x,y],i)=>{const s=5+2*Math.sin(t*4+i);line(c,[x-s,y,x+s,y],2.5,P.gold);line(c,[x,y-s,x,y+s],2.5,P.gold)});
+  if (mood==='tired'){ rr(c,166,0,32,16,3,P.w,P.ol,2.5); rr(c,198,5,4,6,1,P.ol); rr(c,169,3,7,10,1,P.red); }
+  if (mood==='hungry'){ ell(c,158,40,3.5,3.5,P.w,P.ol,1.5); ell(c,167,29,5.5,5.5,P.w,P.ol,1.5); ell(c,186,8,26,20,P.w,P.ol,2);
+    c.beginPath(); c.ellipse(186,6,13,8,0,Math.PI,0); c.fillStyle=P.bun; c.fill(); line(c,[173,7,199,7],3,P.lettuce);
+    rr(c,173,8,26,5,2,P.patty); rr(c,174,13,24,5,2,P.bun);
+    const k=Math.sin(t*12)*1.5; line(c,[80,200+k,85,196,90,200+k,95,196],2,P.w); line(c,[105,200-k,110,196,115,200-k,120,196],2,P.w); }
+  if (mood==='fever'){ c.save(); c.translate(100,14); c.rotate(-.18); rr(c,-30,-12,60,24,11,P.ice,P.ol,2.5); line(c,[-20,-5,4,-5],3,'rgba(255,255,255,.8)'); c.restore();
+    for (let i=0;i<3;i++){ const ph=(t*.8+i/3)%1, x=[36,164,150][i]; c.globalAlpha=1-ph; line(c,[x,60-ph*30,x+4,52-ph*30,x,44-ph*30,x+4,36-ph*30],3,P.steam); }
+    c.globalAlpha=1; drop(c,40,80,4); drop(c,162,86,4); drop(c,150,62,3); }
+  if (mood==='scared'){ [[178,8],[194,12]].forEach(([x,y])=>{ rr(c,x,y,7,22,3,P.red,P.ol,2); ell(c,x+3.5,y+30,4,4,P.red,P.ol,2); }); drop(c,38,72,4); drop(c,164,72,4); }
+  if (mood==='worried'){ ell(c,184,20,15,15,P.w,P.ol,2.5); line(c,[184,20,184,10],2.5,P.ol); line(c,[184,20,191,24],2.5,P.ol); drop(c,152,70,5); }
+  if (mood==='sleep'){ for (let i=0;i<3;i++){ const ph=(t*.35+i/3)%1; c.globalAlpha=1-ph; c.font='bold '+(12+ph*14)+'px system-ui';
+      c.fillStyle=P.z; c.fillText('Z',150+ph*40,50-ph*50); } c.globalAlpha=1;
+    const r=5+3*Math.sin(t*2); ell(c,111,124,r,r,'rgba(156,201,240,.45)',P.sweat,1.5); }
+}
+
+// ================= whole character (pixel layer) =================
+// opt = { walk: phase or null, pose: { vape: null|'down'|'up', latte: null|'down'|'up' } }
+function place(c,mood,t,opt){
+  const shake = mood==='scared' ? Math.sin(t*45)*1.5 : 0;
+  const bob = opt.walk==null ? 0 : -Math.abs(Math.sin(opt.walk))*3;
+  c.translate(10+shake,18+bob);
+}
+function drawJojo(c,mood,t,opt){
+  c.save(); place(c,mood,t,opt);
+  legs(c,opt.walk); torso(c,opt.pose); head(c,mood); brows(c,mood);
+  eye(c,78,94,mood); eye(c,122,94,mood); glasses(c,mood); nose(c); beard(c);
+  mouth(c, opt.pose.latte==='up' ? 'sip' : opt.pose.vape==='up' ? 'puff' : mood);
+  if (mood==='happy'||mood==='hungry'){ c.globalAlpha=.7; ell(c,64,122,9,5,P.blush); ell(c,136,122,9,5,P.blush); c.globalAlpha=1; }
+  if (mood==='fever'){ ell(c,64,122,11,7,'rgba(226,75,74,.8)'); ell(c,136,122,11,7,'rgba(226,75,74,.8)'); }
+  raisedArms(c,opt.pose); signs(c,mood,t);
+  c.restore();
+}
+const PAL = Object.values(P).filter(v=>v[0]==='#').map(h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
+function nearest(r,g,b){ let best=PAL[0],d=1e9; for(const p of PAL){const e=(p[0]-r)**2+(p[1]-g)**2+(p[2]-b)**2; if(e<d){d=e;best=p}} return best; }
+function renderPixel(cv,mood,t,opt){
+  const s=1/3, w=cv.width, h=cv.height, off=document.createElement('canvas'); off.width=w; off.height=h;
+  const oc=off.getContext('2d'); oc.scale(s,s); drawJojo(oc,mood,t,opt);
+  const data=oc.getImageData(0,0,w,h).data, out=cv.getContext('2d'), img=out.createImageData(w,h), d=img.data;
+  const solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&data[(y*w+x)*4+3]>110;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){ const i=(y*w+x)*4;
+    if(solid(x,y)){ const p=nearest(data[i],data[i+1],data[i+2]); d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255; }
+    else if(solid(x+1,y)||solid(x-1,y)||solid(x,y+1)||solid(x,y-1)){ d[i]=26;d[i+1]=20;d[i+2]=17;d[i+3]=255; } }
+  out.putImageData(img,0,0);
+}
+
+// ================= smooth layer: the vape and the smoke =================
+// The vape is drawn around its grip point (0,0): mouthpiece at y=-40, bottom at y=+22.
+function vapeArt(c,style){
+  const ol = style==='real' ? '#6B737A' : P.ol, lw = style==='real' ? 1 : 2;
+  // metal body
+  if (style==='real'){ const g=c.createLinearGradient(-7,0,7,0);
+    g.addColorStop(0,'#7D858C'); g.addColorStop(.3,'#FFFFFF'); g.addColorStop(.6,'#C9CED3'); g.addColorStop(1,'#80888F');
+    rr(c,-7,-16,14,38,6,g,ol,lw);
+    c.globalAlpha=.7; curve(c,-3,-13,1,-2,-3,10,1.2,'#FFFFFF'); curve(c,-3,10,-6,16,-2,20,1.2,'#FFFFFF');
+    curve(c,3,-12,0,0,4,12,1.2,'#9AA3AB'); c.globalAlpha=1;
+  } else {
+    rr(c,-7,-16,14,38,6,'#D5DADF',ol,lw); rr(c,3,-14,3,34,1.5,'#9AA3AB'); rr(c,-5,-13,2,30,1,'#FFFFFF');
+  }
+  rr(c,-7,-17,14,2.5,1,'#9AA3AB');                                           // band
+  // clear pod with chimney
+  rr(c,-6.5,-35,13,19,3, style==='real'?'rgba(235,243,247,.55)':'#E3EEF3', ol, lw);
+  rr(c,-1,-34,2,17,1,'#AAB4BC'); rr(c,-3.5,-21,7,3,1,'#B9C2C9');
+  if (style==='real') line(c,[-4,-32,-4,-19],1.2,'rgba(255,255,255,.9)');
+  rr(c,-5,-41,10,7,2.5, style==='real'?'rgba(240,246,250,.85)':'#E3EEF3', ol, lw);   // flat mouthpiece
+  // green X light
+  if (style==='real'){ c.shadowColor='#3DDC84'; c.shadowBlur=6; }
+  ell(c,0,-4,4.2,4.2,null,'rgba(61,220,132,.45)',1.5);
+  line(c,[-2.3,-6.3,2.3,-1.7],1.6,'#3DDC84'); line(c,[2.3,-6.3,-2.3,-1.7],1.6,'#3DDC84');
+  c.shadowBlur=0;
+  // fingers wrapped around it
+  rr(c,-8.5,4,17,8,4,P.skin,P.ol,1.8); line(c,[-8,8,8,8],1,P.skinD);
+}
+function smoke(c,x,y,p){                    // exhale cloud, p goes 0 -> 1
+  for (let i=0;i<7;i++){ const q=p-i*.07; if(q<0||q>1) continue;
+    const sx=x+q*55+Math.sin(q*7+i)*6, sy=y-q*95, r=4+q*24;
+    const g=c.createRadialGradient(sx,sy,0,sx,sy,r); g.addColorStop(0,'rgba(196,204,212,'+(.85*(1-q))+')'); g.addColorStop(.6,'rgba(215,221,227,'+(.5*(1-q))+')'); g.addColorStop(1,'rgba(225,230,235,0)');
+    c.fillStyle=g; c.beginPath(); c.arc(sx,sy,r,0,Math.PI*2); c.fill(); }
+}
+function drawSmooth(c,mood,t,opt,style){
+  c.save(); place(c,mood,t,opt);
+  if (opt.pose.vape){ c.save();
+    if (opt.pose.vape==='up'){ c.translate(84,168); c.rotate(.45); } else c.translate(60,206);
+    vapeArt(c,style); c.restore(); }
+  if (opt.exhale!=null) smoke(c,102,138,opt.exhale);
+  c.restore();
+}
+function renderSmooth(cv,mood,t,opt,style){
+  const c=cv.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cv.width,cv.height);
+  if (style==='fine'){                      // option C: the vape on a finer pixel grid
+    c.scale(cv.width/LW,cv.height/LH); drawSmooth(c,mood,t,opt,'cel');
+    const img=c.getImageData(0,0,cv.width,cv.height), d=img.data;
+    for(let i=3;i<d.length;i+=4) d[i]=d[i]>90?255:0; c.putImageData(img,0,0); return; }
+  c.scale(cv.width/LW,cv.height/LH); drawSmooth(c,mood,t,opt,style);
+}
+function makeStack(el,style){
+  const px=document.createElement('canvas'); px.className='px'; px.width=73; px.height=90;
+  const sm=document.createElement('canvas'); sm.width = style==='fine'?146:440; sm.height = style==='fine'?180:540;
+  if (style==='fine') sm.className='px';
+  el.append(px,sm); return {px,sm};
+}
+
+// ================= behaviour =================
+// What Jojo does in each mood. walk = speed (0 = stands still); item = what he holds;
+// every = seconds between actions; act = seconds the action lasts.
+const BEHAVIOUR = {
+  happy:   { walk:1.0, item:'vape',  every:6,   act:1.4 },   // chill: walks, then a vape puff
+  tired:   { walk:0.4, item:'latte', every:5,   act:2.0 },   // slow walk, slow latte sips
+  hungry:  { walk:0.8, item:null },
+  fever:   { walk:0,   item:null },
+  scared:  { walk:0,   item:'latte', every:1.8, act:0.7 },   // panic: quick latte gulps
+  worried: { walk:0.5, item:'latte', every:3,   act:1.0 },   // nervous sips while pacing
+  sleep:   { walk:0,   item:null }
+};
+const SAY = {
+  happy:['[^_^]~','Kollo tamam! Nothing is burning, ana mabsoot.'], tired:['[=_=]zz','Ta3ban... the CPU has been working so hard.'],
+  hungry:['[o_P]~','Ana ju3an! Only 9 GB of disk left.'], fever:['[@_@];','Ya 7ar! I\'m burning up.'],
+  scared:['[O_O]!!','Ya ummi! Someone keeps guessing the password!'], worried:['[o_o;]?','Khayef shway... the disk may fill up in 30 min.'],
+  sleep:['[-_-]zZ','Zzz... tisba7 3ala khair.']
+};
+// Work out the pose for a moment in time (u = seconds since the mood started).
+function poseAt(mood,u){
+  const b=BEHAVIOUR[mood], pose={vape:null,latte:null}; let acting=false, exhale=null;
+  if (b.item){ const k=u%b.every; acting = k<b.act;
+    pose[b.item] = acting ? 'up' : 'down';
+    if (b.item==='vape' && k>=b.act && k<b.act+2.2) exhale=(k-b.act)/2.2; }
+  return {pose,acting,exhale};
+}
+
+// ================= section 1: the 3 vape options =================
+const OPTIONS = [
+  ['real','A: Realistic','Shiny chrome, liquid-metal waves, a clear glass pod and a glowing green X. Closest to the photo.'],
+  ['cel','B: Cartoon (cel-shaded)','Smooth but flat colours with the same dark outline as Jojo, so it matches the pixel art best.'],
+  ['fine','C: Fine pixel','A pixel grid twice as fine as Jojo: still a bit pixel, but much cleaner than before.']
+];
+const jobs=[];
+OPTIONS.forEach(([style,name,desc])=>{
+  const t=document.createElement('div'); t.className='tile';
+  const st=document.createElement('div'); st.className='stack'; const {px,sm}=makeStack(st,style);
+  const n=document.createElement('p'); n.className='tname'; n.textContent=name;
+  const d=document.createElement('p'); d.className='tdesc'; d.textContent=desc;
+  t.append(st,n,d); opts.appendChild(t);
+  jobs.push(time=>{ const {pose,exhale}=poseAt('happy',time); const opt={walk:null,pose,exhale};
+    renderPixel(px,'happy',time,opt); renderSmooth(sm,'happy',time,opt,style); });
+});
+
+// ================= section 2: live scene =================
+let mood='happy', moodStart=performance.now()/1000, style='real', x=60, dir=1, walkPhase=0, lastT=null;
+const jojoEl=document.getElementById('jojo'), bubble=document.getElementById('bubble');
+let layers=makeStack(jojoEl,style);
+function setStyle(s){ style=s; jojoEl.innerHTML=''; layers=makeStack(jojoEl,style); paintButtons(); }
+function setMood(m){ mood=m; moodStart=performance.now()/1000; paintButtons(); }
+function paintButtons(){
+  document.querySelectorAll('#moodBtns button').forEach(b=>b.classList.toggle('on',b.dataset.m===mood));
+  document.querySelectorAll('#styleBtns button').forEach(b=>b.classList.toggle('on',b.dataset.s===style));
+}
+Object.keys(BEHAVIOUR).forEach(m=>{ const b=document.createElement('button'); b.dataset.m=m;
+  b.textContent={happy:'Happy',tired:'Tired',hungry:'Hungry',fever:'Feverish',scared:'Scared',worried:'Worried',sleep:'Sleeping'}[m];
+  b.onclick=()=>setMood(m); moodBtns.appendChild(b); });
+OPTIONS.forEach(([s,name])=>{ const b=document.createElement('button'); b.dataset.s=s; b.textContent=name.split(':')[0]; b.onclick=()=>setStyle(s); styleBtns.appendChild(b); });
+paintButtons();
+
+jobs.push(time=>{
+  const dt = lastT==null ? 0 : Math.min(.2,time-lastT); lastT=time;
+  const b=BEHAVIOUR[mood], {pose,acting,exhale}=poseAt(mood,time-moodStart);
+  const walking = b.walk>0 && !acting;
+  if (walking){ const maxX=scene.clientWidth-219; x+=dir*b.walk*70*dt; if(x>maxX){x=maxX;dir=-1} if(x<0){x=0;dir=1} walkPhase+=dt*9*b.walk; }
+  jojoEl.style.left=x+'px';
+  bubble.style.left=Math.max(0,Math.min(scene.clientWidth-236,x-6))+'px';
+  bubble.innerHTML='<b></b><span></span>'; bubble.querySelector('b').textContent=SAY[mood][0]; bubble.querySelector('span').textContent=SAY[mood][1];
+  const opt={walk: walking?walkPhase:null, pose, exhale};
+  renderPixel(layers.px,mood,time,opt); renderSmooth(layers.sm,mood,time,opt,style);
+});
+
+let last=0;
+function loop(now){ if(now-last>80){ last=now; const t=now/1000; jobs.forEach(j=>j(t)); } requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

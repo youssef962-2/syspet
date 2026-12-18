@@ -1,0 +1,44 @@
+/* style.css: the look of the live page (owner: Youssef) */
+
+body { margin: 0; background: #1b1b1d; color: #eee; font-family: system-ui, sans-serif; }
+
+header { display: flex; align-items: baseline; gap: 14px; padding: 14px 24px; flex-wrap: wrap; }
+header h1 { margin: 0; font-size: 26px; }
+.tagline { color: #aaa; }
+#status { margin-left: auto; font-size: 13px; color: #9fd39f; }
+#status.stale { color: #F4A93B; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 0 24px 24px; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+/* the scene: the desert canvas fills it; Jojo, the dog and the bubbles sit on top */
+.scene { position: relative; height: 420px; border-radius: 14px; overflow: hidden; }
+.scene #bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.stack { position: absolute; bottom: 18px; width: 219px; height: 270px; }
+.stack canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stack canvas.px { image-rendering: pixelated; }
+.dog { position: absolute; bottom: 20px; width: 120px; height: 96px; }
+.dog canvas { width: 120px; height: 96px; image-rendering: pixelated; }
+.bubble { position: absolute; bottom: 300px; width: 230px; background: #fff; color: #1a1411; border: 3px solid #1a1411;
+          border-radius: 12px; padding: 6px 10px; font-size: 13px; line-height: 1.35; text-align: center; }
+.bubble b { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 16px; }
+.dogbubble { position: absolute; bottom: 120px; display: none; background: #FFE08A; color: #1a1411; border: 3px solid #1a1411;
+             border-radius: 10px; padding: 3px 8px; font-weight: 800; font-size: 14px; }
+
+/* the side panel */
+aside h2 { font-size: 15px; margin: 0 0 8px; color: #ccc; }
+.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.numbers div { background: #2a2a2d; border-radius: 10px; padding: 8px 10px; }
+.numbers span { display: block; font-size: 12px; color: #aaa; }
+.numbers b { font-size: 15px; }
+#alerts { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#alerts li { background: #2a2a2d; border-radius: 10px; padding: 7px 10px; font-size: 12.5px; }
+#alerts li.none { color: #888; }
+#alerts .when { color: #999; margin: 0 6px; }
+.badge { font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #444; }
+.badge.tired { background: #F4A93B; color: #1a1411; }
+.badge.hungry { background: #C98A3C; color: #1a1411; }
+.badge.feverish { background: #E24B4A; }
+.badge.scared { background: #6C63D9; }
+.badge.worried { background: #4F8FD9; }
+#soundBtn { background: #2a2a2d; color: #eee; border: 1px solid #555; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; }

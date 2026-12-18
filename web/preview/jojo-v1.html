@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jojo v1: 7 moods</title>
+<style>
+  body { margin: 0; padding: 24px; background: #1f1f1f; color: #eee; font-family: system-ui, sans-serif; }
+  h1 { font-size: 20px; font-weight: 500; margin: 0 0 4px; }
+  p.lead { margin: 0 0 20px; color: #aaa; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .tile { background: #2b2b2b; border-radius: 10px; padding: 14px 10px; text-align: center; }
+  .tile canvas { width: 128px; height: 160px; image-rendering: pixelated; background: #F1EFE8; border-radius: 6px; }
+  .mood { font-size: 15px; font-weight: 500; margin: 8px 0 2px; }
+  .say { font-size: 13px; color: #bbb; margin: 0; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1>Jojo v1: chibi pixel art, 7 moods</h1>
+<p class="lead">32 x 40 pixels, drawn in code as layers. Tired, Hungry and Worried blink every few seconds.</p>
+<div class="grid" id="grid"></div>
+<script>
+// Palette: one name per colour, so a face is just a list of named pixels.
+const C = {
+  out:'#1E1A18', skin:'#D9A57E', skinD:'#B9805A', hair:'#2A1E18', hairH:'#4A3426', fade:'#6B5A50',
+  frame:'#9FB7C9', eye:'#2A1E18', w:'#FFFFFF', mouth:'#8A3A2A', teeth:'#FFFFFF', tongue:'#E46A7A',
+  blush:'#F09595', fever:'#E24B4A', sweat:'#85B7EB', shirt:'#222222', shirtH:'#3A3A3A',
+  pants:'#4A4A48', shoe:'#FFFFFF', watch:'#C8C8C8', lid:'#FFFFFF', cup:'#D3D1C7',
+  latteT:'#EEDFC4', latteB:'#B07A4F', fog:'#E8EEF2', z:'#534AB7'
+};
+const W = 32, H = 40;
+
+function grid() { return Array.from({ length: H }, () => Array(W).fill(null)); }
+function set(g, x, y, c) { if (y >= 0 && y < H && x >= 0 && x < W) g[y][x] = c; }
+function rect(g, x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(g, x + i, y + j, c); }
+function inEllipse(x, y, cx, cy, rx, ry) { return ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1; }
+
+// Dark outline around everything drawn so far.
+function outline(g) {
+  const o = g.map(r => r.slice());
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (g[y][x]) continue;
+    if ([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b]) => g[y+b] && g[y+b][x+a])) o[y][x] = 'out';
+  }
+  return o;
+}
+
+// Layer 1: body, latte, head and hair (same for every mood).
+function base(mood) {
+  const g = grid();
+  rect(g,14,25,5,1,'skinD');                                   // neck
+  rect(g,10,26,13,8,'shirt'); rect(g,8,26,2,4,'shirt'); rect(g,23,26,2,4,'shirt');
+  set(g,12,27,'shirtH'); set(g,13,27,'shirtH');
+  rect(g,8,30,2,4,'skin'); rect(g,23,30,2,4,'skin');           // arms
+  rect(g,23,32,2,1,'watch'); rect(g,8,32,2,1,'hair');          // watch + bracelet
+  rect(g,11,34,5,3,'pants'); rect(g,17,34,5,3,'pants');
+  rect(g,10,37,6,2,'shoe'); rect(g,17,37,6,2,'shoe');
+  if (mood !== 'sleep') {                                      // iced Spanish latte
+    rect(g,3,29,5,1,'lid'); rect(g,4,30,3,6,'cup');
+    rect(g,4,31,3,2,'latteT'); rect(g,4,33,3,3,'latteB');
+    rect(g,6,26,1,3,'lid'); set(g,7,26,'lid');
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (inEllipse(x,y,16,14.5,11,10.5)) g[y][x] = y < 10 ? 'hair' : ((y < 17 && (x <= 6 || x >= 25)) ? 'fade' : 'skin');
+    else if (y < 10 && inEllipse(x,y,16,10,12.5,8)) g[y][x] = 'hair';   // volume on top
+  }
+  [[10,2],[11,1],[14,1],[15,2],[19,1],[20,2],[23,2],[7,4],[25,4]].forEach(([x,y]) => set(g,x,y,'hair')); // curls
+  if (mood === 'scared') [[9,1],[13,0],[17,0],[21,0],[24,1]].forEach(([x,y]) => set(g,x,y,'hair'));   // hair stands up
+  rect(g,4,15,1,2,'skin'); rect(g,27,15,1,2,'skin');           // ears
+  return outline(g);
+}
+
+// Layer 2: the face for one mood.
+function face(g, mood, blink) {
+  for (let x = 8; x <= 24; x++) if (x % 3 !== 1) set(g,x,10,'hair');          // fringe
+  [[12,4],[13,4],[18,3],[19,4],[22,6],[9,6]].forEach(([x,y]) => set(g,x,y,'hairH'));
+  const brows = {
+    worried: [[9,12],[10,12],[11,12],[12,11],[13,11],[19,11],[20,11],[21,12],[22,12],[23,12]],
+    scared:  [[9,11],[10,11],[11,11],[12,11],[13,11],[19,11],[20,11],[21,11],[22,11],[23,11]],
+    tired:   [[9,13],[10,12],[11,12],[12,12],[13,12],[19,12],[20,12],[21,12],[22,12],[23,13]]
+  };
+  (brows[mood] || [[9,12],[10,12],[11,12],[12,12],[13,12],[19,12],[20,12],[21,12],[22,12],[23,12]])
+    .forEach(([x,y]) => set(g,x,y,'hair'));
+  set(g,16,17,'skinD'); set(g,16,18,'skinD');                                 // nose
+
+  [10, 20].forEach(ex => {                                                     // eyes
+    if (mood === 'fever') { rect(g,ex-1,14,5,4,'fog'); return; }
+    if (mood === 'sleep' || blink) { rect(g,ex,16,3,1,'eye'); return; }
+    if (mood === 'happy') { set(g,ex,16,'eye'); set(g,ex+1,15,'eye'); set(g,ex+2,16,'eye'); return; }
+    if (mood === 'tired') { rect(g,ex,15,3,1,'skinD'); rect(g,ex,16,3,1,'eye'); rect(g,ex,17,3,1,'skinD'); return; }
+    if (mood === 'scared') { rect(g,ex-1,14,5,4,'w'); rect(g,ex+1,15,1,2,'eye'); return; }
+    if (mood === 'worried') { rect(g,ex,15,3,2,'w'); rect(g,ex+2,15,1,2,'eye'); set(g,ex+1,16,'eye'); return; }
+    rect(g,ex,15,3,2,'eye'); set(g,ex+1,15,'w');                               // hungry
+  });
+
+  [8, 18].forEach(x => {                                                       // clear glasses
+    rect(g,x+1,13,5,1,'frame'); rect(g,x+1,18,5,1,'frame');
+    rect(g,x,14,1,4,'frame');   rect(g,x+6,14,1,4,'frame');
+  });
+  rect(g,15,14,3,1,'frame'); rect(g,5,14,3,1,'frame'); rect(g,25,14,3,1,'frame');
+  if (mood !== 'fever' && mood !== 'scared') { set(g,9,14,'w'); set(g,19,14,'w'); }
+
+  rect(g,13,20,7,1,'hair');                                                    // mustache
+  rect(g,14,23,5,1,'hair'); rect(g,15,24,3,1,'hair');                          // goatee
+  [[8,21],[9,22],[10,23],[24,21],[23,22],[22,23]].forEach(([x,y]) => set(g,x,y,'fade')); // stubble
+
+  if (mood === 'happy' || mood === 'hungry') { rect(g,6,19,2,1,'blush'); rect(g,25,19,2,1,'blush'); }
+  if (mood === 'happy')   { rect(g,14,21,5,1,'mouth'); rect(g,15,21,3,1,'teeth'); rect(g,15,22,3,1,'mouth'); }
+  if (mood === 'tired')   { rect(g,15,21,3,1,'mouth'); }
+  if (mood === 'hungry')  { rect(g,14,21,4,1,'mouth'); rect(g,16,21,3,1,'tongue'); rect(g,17,22,2,1,'tongue'); }
+  if (mood === 'fever')   {
+    rect(g,6,19,3,2,'fever'); rect(g,24,19,3,2,'fever');
+    rect(g,15,21,2,1,'mouth'); rect(g,17,21,5,1,'w'); set(g,22,21,'fever');   // thermometer
+    [[26,8],[26,9],[5,11],[5,12],[27,11]].forEach(([x,y]) => set(g,x,y,'sweat'));
+  }
+  if (mood === 'scared')  { rect(g,15,21,3,2,'mouth'); [[26,9],[26,10],[5,9],[5,10]].forEach(([x,y]) => set(g,x,y,'sweat')); }
+  if (mood === 'worried') { [[14,22],[15,21],[16,22],[17,21],[18,22]].forEach(([x,y]) => set(g,x,y,'mouth')); rect(g,25,10,1,2,'sweat'); }
+  if (mood === 'sleep')   {
+    set(g,16,21,'mouth'); set(g,18,22,'sweat');
+    rect(g,27,1,4,1,'z'); set(g,29,2,'z'); set(g,28,3,'z'); rect(g,27,4,4,1,'z');
+    rect(g,24,6,3,1,'z'); set(g,25,7,'z'); rect(g,24,8,3,1,'z');
+  }
+  return g;
+}
+
+function paint(cv, g) {
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  g.forEach((row,y) => row.forEach((c,x) => { if (c) { ctx.fillStyle = C[c]; ctx.fillRect(x,y,1,1); } }));
+}
+
+const MOODS = [
+  ['happy','Happy','Kollo tamam! Just sipping my latte.'],
+  ['tired','Tired','Ta3ban... the load has been high for ages.'],
+  ['hungry','Hungry','Ana ju3an! Only 300 MB of RAM left.'],
+  ['fever','Feverish','Ya 7ar! CPU at 94%, my glasses are fogging.'],
+  ['scared','Scared','Ya ummi! Someone keeps guessing my password.'],
+  ['worried','Worried','Khayef shway... RAM fills up in 30 min.'],
+  ['sleep','Sleeping','Zzz... tisba7 3ala khair.']
+];
+const canvases = [];
+MOODS.forEach(([key,name,say]) => {
+  const tile = document.createElement('div'); tile.className = 'tile';
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  paint(cv, face(base(key), key, false));
+  const m = document.createElement('p'); m.className = 'mood'; m.textContent = name;
+  const s = document.createElement('p'); s.className = 'say'; s.textContent = say;
+  tile.append(cv, m, s);
+  document.getElementById('grid').appendChild(tile);
+  canvases.push([cv, key]);
+});
+// Blink: closed eyes for 160 ms every 3.2 s.
+setInterval(() => canvases.forEach(([cv,k]) => {
+  if (!['tired','hungry','worried'].includes(k)) return;
+  paint(cv, face(base(k), k, true));
+  setTimeout(() => paint(cv, face(base(k), k, false)), 160);
+}), 3200);
+</script>
+</body>
+</html>

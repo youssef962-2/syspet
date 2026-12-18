@@ -1,8 +1,8 @@
 # SysPet
 
 A system-health monitor that turns your computer's health into a living pixel-art creature on a web page.
-When the CPU runs hot the pet gets a fever; when memory runs low it gets hungry; when the guard dog
-spots something suspicious it gets scared.
+Meet **Jojo**. Jojo gets tired when the CPU works hard, hungry when the disk fills up, feverish when it
+gets hot, scared when the guard dog spots something suspicious, and falls asleep when the machine is idle.
 
 Operating Systems course, Project 12, team of 3.
 
@@ -18,24 +18,24 @@ Then open http://localhost:8080 *(port to be confirmed in Stage 3)*.
 
 | Part | Owner | Branch | Folder |
 |---|---|---|---|
-| Senses (collect and log) | Member A: _name_ | `senses` | `collector/` |
-| Face and skeleton (web, compose, README) | Member B: _name_ | `face` | `web/` |
-| Brain (prediction) | Member C: _name_ | `brain` | `brain/` |
-| Guard dog (security checks) | Member C: _name_ | `guard-dog` | `guard/` |
+| Senses (collect and log) | Member A: Raghad ([@raghadelbanna](https://github.com/raghadelbanna)) | `senses` | `collector/` |
+| Face and skeleton (web, compose, README) | Member B: [@youssef962-2](https://github.com/youssef962-2) | `face` | `web/` |
+| Brain (prediction) | Member C: Nadeen ([@nadeennalaa](https://github.com/nadeennalaa)) | `brain` | `brain/` |
+| Guard dog (security checks) | Member C: Nadeen ([@nadeennalaa](https://github.com/nadeennalaa)) | `guard-dog` | `guard/` |
 
 ### Face artists
 
-Each member draws at least one of the 7 faces.
+Youssef designed and drew all 7 moods: pixel art, ASCII faces, behaviour, sentences and sounds.
 
-| Mood | Artist |
-|---|---|
-| Happy | _tbd_ |
-| Tired | _tbd_ |
-| Hungry | _tbd_ |
-| Feverish | _tbd_ |
-| Scared | _tbd_ |
-| Worried | _tbd_ |
-| Sleeping | _tbd_ |
+| Mood | Pixel art | ASCII face |
+|---|---|---|
+| Happy | Youssef | Youssef (planned) |
+| Tired | Youssef | Youssef (planned) |
+| Hungry | Youssef | Youssef (planned) |
+| Feverish | Youssef | Youssef (planned) |
+| Scared | Youssef | Youssef (planned) |
+| Worried | Youssef | Youssef (planned) |
+| Sleeping | Youssef | Youssef (planned) |
 
 ## How we work
 
@@ -55,6 +55,6 @@ web/         the pet page, faces, moods, alerts, report      (Member B)
 brain/       moving average, trend, 30-min prediction        (Member C)
 guard/       security checks                                 (Member C)
 data/        shared volume at runtime (history.csv, alerts.log); not committed
-evidence/    stress diaries, bug stories, decision log
-docs/        stage plan
+evidence/    stress-diary/, bug-stories.md, decisions.md
+docs/        requirements checklist, stage plan, team briefs
 ```
