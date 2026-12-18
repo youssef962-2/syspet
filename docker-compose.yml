@@ -31,7 +31,6 @@ services:
 
   brain:                              # Nadeen: predicts the mood 30 min ahead -> brain.json (Worried)
     build: ./brain
-    profiles: ["later"]               # remove this line when brain/Dockerfile exists
     volumes:
       - syspet-data:/app/data
     read_only: true
@@ -44,6 +43,7 @@ services:
     volumes:
       - syspet-data:/app/data
       - /var/log/auth.log:/var/log/auth.log:ro   # failed logins (read-only)
+      - ./guard/watched:/app/guard/watched:ro    # the files the dog protects (from your laptop, read-only)
     network_mode: host                # see the laptop's real listening ports
     pid: host                         # see the laptop's real processes
     group_add:
