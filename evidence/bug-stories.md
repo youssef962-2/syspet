@@ -2,12 +2,6 @@
 
 3 per team. For each: the real error (screenshot), what we thought, what it really was, the fix.
 
-## 1. _title_ (member)
-- **Error:** ![screenshot](stress-diary/...)
-- **What we thought:**
-- **What it really was:**
-- **The fix:**
-
 ## The guard dog crashed on a fresh clone (Nadeen)
 - **Error:** ![screenshot](stress-diary/nadeen/2026-12-18-fresh-clone-crash.png): `check_ports.sh: line 19: .../guard/baseline/ports.txt: No such file or directory`. Youssef got it the first time he ran the guard dog on his laptop.
 - **What I thought:** that it was fine, because it ran every time on my laptop.

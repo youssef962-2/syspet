@@ -1,0 +1,54 @@
+time,event
+2026-12-18 21:16:41,whoami: raghad   hostname: Lamaelbanna   threads: 16
+2026-12-18 21:16:41,calm: Jojo before the tests
+2026-12-18 21:16:43,screenshot 00-calm
+2026-12-18 21:16:43,TEST 1 CPU (Tired)
+2026-12-18 21:16:43,$ date  -> Fri Dec 18 21:16:43 EET 2026
+2026-12-18 21:16:43,$ yes > /dev/null &
+2026-12-18 21:16:58,alert 2026-12-18 21:16:55,senses,Tired,cpu 8.6% load 0.35
+2026-12-18 21:17:06,screenshot 01-cpu-tired
+2026-12-18 21:18:19,$ kill %1
+2026-12-18 21:18:19,$ date  -> Fri Dec 18 21:18:19 EET 2026
+2026-12-18 21:19:17,TEST 2 DISK (Hungry)
+2026-12-18 21:19:17,$ date  -> Fri Dec 18 21:19:17 EET 2026
+2026-12-18 21:19:17,$ fallocate -l 1G big.tmp
+2026-12-18 21:19:19,alert 2026-12-18 21:19:16,senses,Hungry,free disk 947.5 GB - 1.0 GB below the 10-min high
+2026-12-18 21:19:28,screenshot 02-disk-hungry
+2026-12-18 21:20:12,$ rm big.tmp
+2026-12-18 21:20:12,$ date  -> Fri Dec 18 21:20:12 EET 2026
+2026-12-18 21:21:10,TEST 3 MEMORY (mem_used_pct up; Tired because stress-ng uses a core)
+2026-12-18 21:21:10,$ date  -> Fri Dec 18 21:21:10 EET 2026
+2026-12-18 21:21:11,$ stress-ng --vm 1 --vm-bytes 3G --vm-keep --timeout 120s
+2026-12-18 21:21:28,alert 2026-12-18 21:21:24,senses,Tired,cpu 7.0% load 0.45
+2026-12-18 21:21:38,screenshot 03-memory
+2026-12-18 21:23:08,stress-ng finished by itself
+2026-12-18 21:23:08,$ date  -> Fri Dec 18 21:23:08 EET 2026
+2026-12-18 21:24:06,EXTRA FEVERISH (iowait)
+2026-12-18 21:24:06,$ date  -> Fri Dec 18 21:24:06 EET 2026
+2026-12-18 21:24:06,$ stress-ng --hdd 2 --hdd-bytes 256M --timeout 45s
+2026-12-18 21:24:27,alert 2026-12-18 21:24:25,senses,Feverish,iowait 13.8%
+2026-12-18 21:24:35,screenshot 04-feverish
+2026-12-18 21:24:50,stress-ng finished by itself
+2026-12-18 21:24:50,$ date  -> Fri Dec 18 21:24:50 EET 2026
+2026-12-18 21:25:48,EXTRA SCARED (guard dog: changed file)
+2026-12-18 21:25:48,$ date  -> Fri Dec 18 21:25:48 EET 2026
+2026-12-18 21:25:48,$ echo test >> guard/watched/secret.txt
+2026-12-18 21:25:50,alert 2026-12-18 21:25:50,guard,Scared,changed file: /app/guard/watched/secret.txt
+2026-12-18 21:25:58,screenshot 05-scared
+2026-12-18 21:25:58,$ git restore guard/watched/secret.txt
+2026-12-18 21:25:58,$ date  -> Fri Dec 18 21:25:58 EET 2026
+2026-12-18 21:26:56,EXTRA WORRIED (brain: slow fill, 70 MB per minute)
+2026-12-18 21:26:56,$ date  -> Fri Dec 18 21:26:56 EET 2026
+2026-12-18 21:26:56,$ fallocate -l 70M slow1.tmp   (minute 1)
+2026-12-18 21:27:58,$ fallocate -l 70M slow2.tmp   (minute 2)
+2026-12-18 21:28:59,$ fallocate -l 70M slow3.tmp   (minute 3)
+2026-12-18 21:30:02,$ fallocate -l 70M slow4.tmp   (minute 4)
+2026-12-18 21:31:10,screenshot 06-worried
+2026-12-18 21:31:11,$ fallocate -l 70M slow5.tmp   (minute 5)
+2026-12-18 21:32:11,$ fallocate -l 70M slow6.tmp   (minute 6)
+2026-12-18 21:33:11,$ fallocate -l 70M slow7.tmp   (minute 7)
+2026-12-18 21:34:11,$ fallocate -l 70M slow8.tmp   (minute 8)
+2026-12-18 21:34:22,screenshot 07-worried-then-hungry
+2026-12-18 21:35:15,$ rm slow*.tmp
+2026-12-18 21:35:15,$ date  -> Fri Dec 18 21:35:15 EET 2026
+2026-12-18 21:35:16,DONE. Nothing left running: 0 yes, 0 stress-ng, 0 test files
