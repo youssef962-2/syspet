@@ -9,8 +9,8 @@ const T = {
   diskDrop: 0.5,         // Hungry: free disk this many GB below...
   diskWindow: 600,       // ...the highest free disk of the last 10 minutes
   steady: 3,             // Tired and Feverish only change after 3 readings in a row
-  idleCpu: 0.5,          // Sleeping: CPU % below this...
-  idleSeconds: 180       // ...for 3 minutes in a row
+  idleCpu: 1.0,          // Sleeping: the AVERAGE CPU % of the last 3 minutes is below this
+  idleSeconds: 180       // (SysPet's own 4 services use ~0.4% on average, jumping between 0.0 and 1.1)
 };
 
 // When two moods are true at the same time, the first one in this list wins (DESIGN.md).
@@ -58,10 +58,11 @@ function trueMoods(rows, guard, brain) {
 
   if (brain && brain.predicted_mood && brain.predicted_mood !== 'happy') on.worried = true;
 
-  // Sleeping: every line of the last 3 minutes had almost no CPU use
+  // Sleeping: the average CPU of the last 3 minutes is almost nothing
   const idle = rows.filter(r => +now.epoch - +r.epoch <= T.idleSeconds);
   const longEnough = +now.epoch - +idle[0].epoch >= T.idleSeconds - 10;
-  if (longEnough && idle.every(r => +r.cpu_pct < T.idleCpu)) on.sleep = true;
+  const avgCpu = idle.reduce((sum, r) => sum + +r.cpu_pct, 0) / idle.length;
+  if (longEnough && avgCpu < T.idleCpu) on.sleep = true;
 
   return on;
 }

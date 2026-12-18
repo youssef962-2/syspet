@@ -25,7 +25,7 @@ Each "When" rule is taken from the brief. Our numeric rule comes from our measur
 | Feverish | `[@_@];` | CPU **temperature** high (in a VM: our extra metric) | `temp_c > T_temp`, or the extra metric if there's no sensor | senses | Youssef |
 | Scared | `[O_O]!!` | any security event from the guard dog | an event in `guard` output in the last few minutes | guard dog | Youssef |
 | Worried | `[o_o;]?` | the brain predicts trouble in the next 30 minutes | the brain's prediction crosses a threshold | brain | Youssef |
-| Sleeping | `[-_-]zZ` | low activity for several minutes | `cpu_pct < T_idle` for M minutes | face | Youssef |
+| Sleeping | `[-_-]zZ` | low activity for several minutes | average `cpu_pct < T_idle` over M minutes | face | Youssef |
 
 **Design owner: Youssef (Member B)** designs and draws all 7 moods: the pixel art, the ASCII faces, the behaviour
 (walking, vape, latte), the sentences and the sounds. Team decision, recorded in evidence/decisions.md.
@@ -68,7 +68,7 @@ From our own stress diary, written like: "our CPU idles at 8%, so Tired starts a
 | T_cpu (Tired) | cpu 0.0–0.2 % | `cpu_pct > 80 ÷ threads` (5 on 16 threads), 3 readings in a row | One `yes` = one busy thread = 100 ÷ threads % (6.2–6.8 on 16), on any laptop. Load is not used: Youssef's calm load reached 0.55 and gave false alerts. 3 readings in a row stop on/off flapping. |
 | T_disk (Hungry) | free 948.3 GB, noise 0.0 GB | free < (highest free of the last 10 min − 0.5 GB) | The 1 GB test lowers free by exactly 1.0 GB (3/3). Used % only moves 0.1 on the ~1 TB disk. The 10-min window ignores slow changes over hours. |
 | T_temp or extra (Feverish) | iowait 0.0–0.1 %; no sensor in WSL | `temp_c > 80` if a sensor exists, else `iowait_pct > 160 ÷ threads` (10 on 16), 3 readings in a row | `stress-ng --hdd 4` gives iowait 19.9–36.7 % on 16 threads. |
-| T_idle, M minutes (Sleeping) | cpu 0.0–0.2 % | `cpu_pct < 0.5` for 3 minutes | The 10-minute calm baseline never went above 0.2 %. |
+| T_idle, M minutes (Sleeping) | cpu 0.0–0.2 % (collector only); avg 0.4 % with all 4 services | **average** `cpu_pct < 1` over the last 3 minutes | With SysPet's 4 services running, readings jump between 0.0 and 0.6–1.1 % (the guard and brain loops), so "every reading < 0.5" never happened (Youssef, 18 Dec). The 3-minute average stays at ~0.4 % when calm. |
 
 Data: `evidence/stress-diary/raghad/2026-12-17-session1.csv` (Raghad, 2026-12-17).
 
