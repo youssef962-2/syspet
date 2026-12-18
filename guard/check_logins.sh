@@ -18,4 +18,4 @@ while read -r stamp _; do
     if [ "$t" -ge "$since" ]; then                      # is it recent enough?
         echo "failed login at ${stamp%%.*}"             # yes: report it, without the fraction of a second
     fi
-done < <(grep "$PATTERN" "$LOG_FILE" || true)
+done < <(grep -a "$PATTERN" "$LOG_FILE" || true)
