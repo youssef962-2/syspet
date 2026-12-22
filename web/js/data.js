@@ -22,12 +22,19 @@ async function getJSON(name) {
   try { return text ? JSON.parse(text) : null; } catch (e) { return null; }
 }
 
+// A file can end with junk if the computer or Docker stopped in the middle of a write
+// (we saw a block of zero bytes at the end of alerts.log). Remove those bytes first.
+function clean(text) {
+  return text.replace(/\0/g, '');
+}
+
 // history.csv -> a list of rows like { timestamp: '...', cpu_pct: '6.2', ... }, named by the header line
 function parseCSV(text) {
-  const lines = text.trim().split('\n');
+  const lines = clean(text).trim().split('\n');
   if (lines.length < 2) return [];
   const names = lines[0].split(',');
-  return lines.slice(1).map(line => {
+  const complete = lines.slice(1).filter(line => line.split(',').length === names.length);   // skip broken lines
+  return complete.map(line => {
     const values = line.split(',');
     const row = {};
     names.forEach((name, i) => { row[name] = values[i] === undefined ? '' : values[i]; });
@@ -37,7 +44,9 @@ function parseCSV(text) {
 
 // alerts.log -> the newest 5 alerts, newest first
 function lastAlerts(text, count) {
-  return text.trim().split('\n').filter(line => line !== '').slice(-count).reverse().map(line => {
+  const lines = clean(text).trim().split('\n');
+  const complete = lines.filter(line => line.split(',').length >= 4);   // time,source,mood,message
+  return complete.slice(-count).reverse().map(line => {
     const [time, source, mood, ...rest] = line.split(',');
     return { time, source, mood, message: rest.join(',') };
   });

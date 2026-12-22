@@ -20,3 +20,10 @@
 - **What it really was:** inside a container, `/` is Docker's own disk, not Ubuntu's. My 1 GB Hungry test was never seen, so Jojo could never get Hungry in Docker.
 - **The fix:** `DISK_PATH="${DISK_PATH:-/}"` in collect.sh, and Docker mounts Ubuntu's disk read-only at /host with `DISK_PATH=/host`. Proof: in the container free went 948.3 → 947.3 with `fallocate -l 1G`.
 
+
+## The alerts panel went empty after the laptop was off (Youssef)
+- **The real error** (browser console, 22 Dec):
+  `Uncaught (in promise) TypeError: Cannot read properties of undefined (reading 'toLowerCase') at app.js:48 (showAlerts)`
+- **What we thought:** no alerts had happened yet, because the "Last 5 alerts" list was empty.
+- **What it really was:** the end of `alerts.log` was a block of 158 zero bytes, left when the laptop and Docker stopped in the middle of a write. The page read that junk as an alert with no mood, `a.mood` was `undefined`, and `.toLowerCase()` crashed the whole list.
+- **The fix:** `web/js/data.js` now removes zero bytes (`clean()`) and skips broken lines: alerts need 4 fields, and history lines need the same number of fields as the header.
